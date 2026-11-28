@@ -1,38 +1,38 @@
 # BLACKVEIL — Next Execution Handoff
 
-Read `continuity/STATUS.md` first, then verify every branch, PR, issue and CI run against live GitHub state. This checkpoint is not proof that any open PR has merged.
+Read this file and `continuity/STATUS.md`, then verify live GitHub and Supabase state before making changes. No open draft PR is part of `main`.
 
 ## Immediate priorities
 
 1. **Finish reproducible dependency installation (PR #7 / issue #3).**
-   - Vite 7.3.8, the fail-closed npm audit gate and loopback-only Vite dev/preview defaults are implemented on `chore/dependency-audit-report`.
-   - Latest CI [46200038889](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200038889) passed checkout v7, setup-node v7, npm install, audit gate, typecheck, build and Compose validation. Its downloaded audit artifact reports zero vulnerabilities across 133 resolved dependencies.
-   - The full lockfile artifact from run [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) is still available and was downloaded/inspected: lockfile v3, root dependencies match PR #7, Vite 7.3.8. It is not yet committed. Do not create a truncated or hand-written lockfile.
-   - Commit the exact lockfile bytes if the available transfer path supports it; then replace `npm install` with `npm ci`, update README installation instructions and run audit, typecheck, build and Compose validation.
-   - `main` still uses Vite 7.2.2 and `0.0.0.0` for dev/preview. The PR #11 main-based install log still reported one high-severity dependency finding. Do not describe main as remediated.
-   - Keep issue #3 open until the lockfile is committed and clean `npm ci` passes.
+   - Vite 7.3.8, fail-closed npm audit, loopback-only Vite dev/preview defaults and checkout/setup-node v7 are implemented on `chore/dependency-audit-report`.
+   - CI [46200038889](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200038889) passed; audit artifact reports zero vulnerabilities across 133 dependencies.
+   - The full lockfile artifact from [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) was downloaded and inspected (lockfile v3, root dependencies match PR #7, Vite 7.3.8), but it is not committed. Do not create a truncated or hand-written lockfile.
+   - Commit exact lockfile bytes if a safe transfer path is available; then replace `npm install` with `npm ci`, update README installation instructions and rerun audit/typecheck/build/Compose.
+   - `main` still uses Vite 7.2.2 and the old dev/preview host binding. Do not call main remediated.
 
-2. **Node 24 action update is consolidated.**
-   - The checkout/setup-node v7 changes from PR #10 are now included and verified in PR #7. PR #10 was closed as superseded, not merged; its branch remains available. Do not merge a duplicate action-only change.
+2. **Finish and release-review provider privacy/rate-limit work (PR #11 / issue #9).**
+   - Shared validation now blocks private, loopback, link-local, CGNAT, reserved IPv4 and local-only/special-use domains before browser DNS/RDAP/CT and Edge Function provider requests.
+   - Code CI [46200306499](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200306499) and regression CI [46200306487](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200306487) passed; 5/5 Deno privacy tests and disposable PostgreSQL 16 concurrency tests passed.
+   - Latest doc commit `bc2e85f` has CI rerunning; verify it before updating status.
+   - The live Supabase project is active but `intel-enrichment` is still deployed at version 6. The hosted migration list does not include the atomic migration; live code still has the old count-then-insert check and ignores audit insert errors.
+   - Do not apply migration or deploy function without explicit owner approval. After approval, release in order: apply migration, deploy matching Edge Function, verify version/migration history, then test authenticated quota/privacy/audit behavior.
 
-3. **Preserve provider-indicator privacy (PR #11 / issue #9).**
-   - The Edge Function now rejects private, loopback, link-local, CGNAT, reserved IPv4 and local-only/special-use domain suffixes before external provider requests.
-   - Deno privacy suite passed 5/5 in [46199965985](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46199965985), alongside the PostgreSQL 16 quota regression suite.
-   - Continue reviewing classification edge cases and make sure no other provider path sends internal indicators externally. Do not deploy the migration or Edge Function.
+3. **Review RLS/index tuning (PR #14 / issue #13).**
+   - The live performance advisor found an unindexed `certificate_orders.user_id` FK, two auth RLS init-plan warnings, and three duplicate permissive profile policies. Four unused indexes were also reported; do not drop them without workload evidence.
+   - PR #14 migration removes the broad profile ALL policy, retains SELECT/INSERT/UPDATE owner policies, wraps `auth.uid()` in scalar subqueries and adds the FK index.
+   - Disposable PostgreSQL 16 regression [46200539132](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200539132) and app CI [46200538995](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200538995) passed.
+   - Do not apply this migration to hosted Supabase without owner approval; re-run advisors after any approved release.
 
-4. **Review atomic rate limiting (PR #11 / issue #9).**
-   - Re-check SECURITY DEFINER ownership, fixed search_path, grants, RLS interaction, advisory lock ordering, audit failure behavior and rate-limit ledger indexes.
-   - The CI suite passed in disposable PostgreSQL 16 only; this is not a hosted Supabase integration test.
-   - Do not apply a hosted migration or deploy without explicit owner approval.
+4. **Repository governance (issue #12).**
+   - GitHub reports `main` unprotected with no required status checks. Recommend PR-only changes, required CI, review, conversation resolution and force-push/deletion restrictions.
+   - Do not change branch protection or rulesets without explicit owner approval.
 
 5. **Lazy-module runtime validation (PR #6 / issue #4).**
    - Test Academy, Operations, Auth, Profile, Mission Modules, Internet Intelligence and Audit Feed in a real browser, including loading/error recovery and narrow mobile layouts.
    - Do not close issue #4 based only on build and chunk-size CI.
 
-6. **Repository governance (issue #12).**
-   - GitHub reports `main` as unprotected with no required status checks. Recommend a PR requirement, CI gates, review, conversation resolution and force-push/deletion restrictions. Do not change branch protection or rulesets without explicit owner approval.
-
-7. **Cyber-range and continuity architecture (PR #2 and PR #1).**
+6. **Cyber-range and continuity architecture (PR #2 and PR #1).**
    - Review Compose isolation, capability dropping, no-new-privileges, resource limits, pinned images and regression coverage.
    - Treat the continuity control plane as a foundation only. Review checkpoint/handoff behavior, retries, provider contracts, authentication, idempotency, auditability and failure recovery. No deployment is authorized.
 
@@ -41,6 +41,6 @@ Read `continuity/STATUS.md` first, then verify every branch, PR, issue and CI ru
 - Inspect the current repository state before changing files; avoid duplicating work from open PRs.
 - Work in feature/fix branches and update draft PRs when changes are coherent.
 - Run typecheck, build, relevant tests, dependency audit and Compose validation as applicable.
-- Update `continuity/STATUS.md` and this handoff after meaningful changes, with commit hashes, CI run links, exact test results and remaining blockers.
+- Update status and handoff after meaningful changes with exact commit hashes, CI links, test results and blockers.
 - Never merge, deploy, publish, enable paid services, change permissions/secrets, or perform destructive actions without explicit owner approval.
-- Never describe CI-only tests as live production verification.
+- Never describe disposable CI tests as hosted Supabase verification.
