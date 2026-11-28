@@ -48,7 +48,13 @@ RLS is enabled on every table. All user data policies scope access to `auth.uid(
 
 Public DNS, RDAP, Certificate Transparency and NVD lookups are currently performed against public providers.
 
-The authenticated Supabase Edge Function `intel-enrichment` is deployed and called by the Internet Intelligence screen. It supports:
+The authenticated Supabase Edge Function `intel-enrichment` is deployed and called by the Internet Intelligence screen. The connected project currently reports deployed function version **6**.
+
+**Release status:** the atomic quota, audit-failure and private-indicator protections developed in PR #11 are not deployed yet. The active version 6 still uses the original count-then-insert quota check, does not reject private/local indicators before provider requests, and does not inspect the audit insert result. Do not assume those protections are active until the new migration is present in the hosted migration history and the updated function version is verified.
+
+The PR #11 release order is: review and approve the migration, apply it to the intended Supabase project, deploy the matching Edge Function, then verify the deployed function version and exercise authenticated rate-limit/privacy/audit behavior. No release is authorized by this documentation change.
+
+The deployed function currently supports:
 - VirusTotal for IPv4, domains and file hashes.
 - Shodan, Censys and AbuseIPDB for IPv4 addresses.
 - Supabase Auth JWT verification, an atomic per-user limit of five lookups per rolling minute, and audit events. The atomic quota is provided by `public.consume_intel_request` in `supabase/migrations/20261127010000_atomic_intel_rate_limit.sql`; only `service_role` can execute it or read the rate-limit ledger. Expired ledger events are pruned opportunistically after 24 hours.
