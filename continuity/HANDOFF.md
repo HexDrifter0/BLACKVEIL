@@ -14,7 +14,7 @@ Read this file and `continuity/STATUS.md`, then verify live GitHub and Supabase 
 2. **Finish and release-review provider privacy/rate-limit work (PR #11 / issue #9).**
    - Shared validation now blocks private, loopback, link-local, CGNAT, reserved IPv4 and local-only/special-use domains before browser DNS/RDAP/CT and Edge Function provider requests.
    - Code CI [46200306499](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200306499) and regression CI [46200306487](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200306487) passed; 5/5 Deno privacy tests and disposable PostgreSQL 16 concurrency tests passed.
-   - Latest doc commit `bc2e85f` has CI rerunning; verify it before updating status.
+   - Latest doc commit `bc2e85f` passed application CI [46200582987](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200582987) and regression CI [46200582961](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200582961).
    - The live Supabase project is active but `intel-enrichment` is still deployed at version 6. The hosted migration list does not include the atomic migration; live code still has the old count-then-insert check and ignores audit insert errors.
    - Do not apply migration or deploy function without explicit owner approval. After approval, release in order: apply migration, deploy matching Edge Function, verify version/migration history, then test authenticated quota/privacy/audit behavior.
 
