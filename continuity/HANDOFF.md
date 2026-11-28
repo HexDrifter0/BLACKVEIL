@@ -4,36 +4,40 @@ Read `continuity/STATUS.md` first, then verify every branch, PR, issue and CI ru
 
 ## Immediate priorities
 
-1. **Reproducible dependency installation (PR #7 / issue #3).**
-   - Vite 7.3.8, the fail-closed npm audit gate, and loopback-only Vite dev/preview defaults are implemented on the PR branch. Latest CI [46082514612](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46082514612) passed audit parsing, typecheck, build and Compose validation.
-   - The generated `package-lock.json` remains a seven-day Actions artifact from run [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732), not a committed repository file.
-   - Transfer the artifact into `chore/dependency-audit-report` if the available tools can do so without changing repository permissions. Then replace `npm install` with `npm ci`, update README install instructions and rerun audit, typecheck, build and Compose validation.
-   - If artifact-to-GitHub file transfer is unavailable, state the exact limitation; do not claim a lockfile was committed. Keep issue #3 open.
-   - `main` still uses Vite 7.2.2, so the high-severity remediation is not in the default branch.
+1. **Finish reproducible dependency installation (PR #7 / issue #3).**
+   - Vite 7.3.8, the fail-closed npm audit gate and loopback-only Vite dev/preview defaults are implemented on `chore/dependency-audit-report`.
+   - The full lockfile artifact from run [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) is still available and was downloaded/inspected: lockfile v3, root dependencies match PR #7, Vite 7.3.8. It is not yet committed. Do not create a truncated or hand-written lockfile.
+   - Commit the exact lockfile bytes if the available transfer path supports it; then replace `npm install` with `npm ci`, update README installation instructions and run audit, typecheck, build and Compose validation.
+   - PR #7's CI workflow now uses checkout/setup-node v7. Verify a fresh run for latest commit `6e1b36f`.
+   - `main` still uses Vite 7.2.2 and `0.0.0.0` for dev/preview. The PR #11 main-based install log still reported one high-severity dependency finding. Do not describe main as remediated.
+   - Keep issue #3 open until the lockfile is committed and clean `npm ci` passes.
 
 2. **Coordinate Node 24 action updates.**
-   - PR #10 upgrades checkout/setup-node actions, while PR #7 still uses v4. Avoid duplicate or conflicting edits; decide whether to port the compatible action versions into PR #7 and document the overlap. Do not merge either PR.
+   - PR #10 independently upgrades checkout/setup-node to v7. The same change is now included in PR #7. Avoid duplicate/conflicting merges; keep both drafts unmerged until the owner reviews the consolidation.
 
-3. **Lazy-module runtime validation (PR #6 / issue #4).**
+3. **Preserve provider-indicator privacy (PR #11 / issue #9).**
+   - The Edge Function now rejects private, loopback, link-local, CGNAT, reserved IPv4 and local-only/special-use domain suffixes before external provider requests.
+   - Deno privacy suite passed 5/5 in [46199965985](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46199965985), alongside the PostgreSQL 16 quota regression suite.
+   - Continue reviewing classification edge cases and make sure no other provider path sends internal indicators externally. Do not deploy the migration or Edge Function.
+
+4. **Review atomic rate limiting (PR #11 / issue #9).**
+   - Re-check SECURITY DEFINER ownership, fixed search_path, grants, RLS interaction, advisory lock ordering, audit failure behavior and rate-limit ledger indexes.
+   - The CI suite passed in disposable PostgreSQL 16 only; this is not a hosted Supabase integration test.
+   - Do not apply a hosted migration or deploy without explicit owner approval.
+
+5. **Lazy-module runtime validation (PR #6 / issue #4).**
    - Test Academy, Operations, Auth, Profile, Mission Modules, Internet Intelligence and Audit Feed in a real browser, including loading/error recovery and narrow mobile layouts.
    - Do not close issue #4 based only on build and chunk-size CI.
 
-4. **Atomic provider rate limiting (PR #11 / issue #9).**
-   - The disposable PostgreSQL 16 regression workflow passed six-way concurrency, per-user isolation, invalid arguments, grants, retention cleanup and Deno type-check.
-   - Review the SQL and Edge Function changes for correctness and keep the distinction explicit: this is disposable PostgreSQL validation, not a hosted Supabase migration or deployed Edge Function.
-   - Do not apply a hosted migration or deploy without explicit owner approval.
-
-5. **Cyber-range hardening (PR #2).**
-   - Review Compose isolation, capability dropping, no-new-privileges, resource limits, pinned images and regression coverage. Keep vulnerable targets loopback-only and on an internal network.
-
-6. **Continuity control plane (PR #1).**
-   - Treat it as a foundation only. Review checkpoint/handoff behavior, retries, provider contracts, authentication, idempotency, auditability and failure recovery. No deployment is authorized.
+6. **Cyber-range and continuity architecture (PR #2 and PR #1).**
+   - Review Compose isolation, capability dropping, no-new-privileges, resource limits, pinned images and regression coverage.
+   - Treat the continuity control plane as a foundation only. Review checkpoint/handoff behavior, retries, provider contracts, authentication, idempotency, auditability and failure recovery. No deployment is authorized.
 
 ## Execution discipline
 
 - Inspect the current repository state before changing files; avoid duplicating work from open PRs.
-- Work in a feature/fix branch and update a draft PR when changes are coherent.
+- Work in feature/fix branches and update draft PRs when changes are coherent.
 - Run typecheck, build, relevant tests, dependency audit and Compose validation as applicable.
 - Update `continuity/STATUS.md` and this handoff after meaningful changes, with commit hashes, CI run links, exact test results and remaining blockers.
-- Never merge, deploy, publish, enable paid services, change permissions/secrets, or perform destructive actions without approval.
+- Never merge, deploy, publish, enable paid services, change permissions/secrets, or perform destructive actions without explicit owner approval.
 - Never describe CI-only tests as live production verification.
