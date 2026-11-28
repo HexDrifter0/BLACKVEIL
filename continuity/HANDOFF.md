@@ -6,14 +6,14 @@ Read `continuity/STATUS.md` first, then verify every branch, PR, issue and CI ru
 
 1. **Finish reproducible dependency installation (PR #7 / issue #3).**
    - Vite 7.3.8, the fail-closed npm audit gate and loopback-only Vite dev/preview defaults are implemented on `chore/dependency-audit-report`.
+   - Latest CI [46200038889](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200038889) passed checkout v7, setup-node v7, npm install, audit gate, typecheck, build and Compose validation. Its downloaded audit artifact reports zero vulnerabilities across 133 resolved dependencies.
    - The full lockfile artifact from run [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) is still available and was downloaded/inspected: lockfile v3, root dependencies match PR #7, Vite 7.3.8. It is not yet committed. Do not create a truncated or hand-written lockfile.
    - Commit the exact lockfile bytes if the available transfer path supports it; then replace `npm install` with `npm ci`, update README installation instructions and run audit, typecheck, build and Compose validation.
-   - PR #7's CI workflow now uses checkout/setup-node v7. Verify a fresh run for latest commit `6e1b36f`.
    - `main` still uses Vite 7.2.2 and `0.0.0.0` for dev/preview. The PR #11 main-based install log still reported one high-severity dependency finding. Do not describe main as remediated.
    - Keep issue #3 open until the lockfile is committed and clean `npm ci` passes.
 
-2. **Coordinate Node 24 action updates.**
-   - PR #10 independently upgrades checkout/setup-node to v7. The same change is now included in PR #7. Avoid duplicate/conflicting merges; keep both drafts unmerged until the owner reviews the consolidation.
+2. **Node 24 action update is consolidated.**
+   - The checkout/setup-node v7 changes from PR #10 are now included and verified in PR #7. PR #10 was closed as superseded, not merged; its branch remains available. Do not merge a duplicate action-only change.
 
 3. **Preserve provider-indicator privacy (PR #11 / issue #9).**
    - The Edge Function now rejects private, loopback, link-local, CGNAT, reserved IPv4 and local-only/special-use domain suffixes before external provider requests.
