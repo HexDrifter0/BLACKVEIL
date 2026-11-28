@@ -71,7 +71,7 @@ export function isPublicDomain(value: string): boolean {
   if (kind !== "domain") return false;
 
   return !INTERNAL_DOMAIN_SUFFIXES.some(
-    (suffix) => normalized === suffix || normalized.endsWith(\`.\${suffix}\`),
+    (suffix) => normalized === suffix || normalized.endsWith("." + suffix),
   );
 }
 
