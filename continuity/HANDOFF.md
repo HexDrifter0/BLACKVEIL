@@ -29,7 +29,10 @@ Read `continuity/STATUS.md` first, then verify every branch, PR, issue and CI ru
    - Test Academy, Operations, Auth, Profile, Mission Modules, Internet Intelligence and Audit Feed in a real browser, including loading/error recovery and narrow mobile layouts.
    - Do not close issue #4 based only on build and chunk-size CI.
 
-6. **Cyber-range and continuity architecture (PR #2 and PR #1).**
+6. **Repository governance (issue #12).**
+   - GitHub reports `main` as unprotected with no required status checks. Recommend a PR requirement, CI gates, review, conversation resolution and force-push/deletion restrictions. Do not change branch protection or rulesets without explicit owner approval.
+
+7. **Cyber-range and continuity architecture (PR #2 and PR #1).**
    - Review Compose isolation, capability dropping, no-new-privileges, resource limits, pinned images and regression coverage.
    - Treat the continuity control plane as a foundation only. Review checkpoint/handoff behavior, retries, provider contracts, authentication, idempotency, auditability and failure recovery. No deployment is authorized.
 
