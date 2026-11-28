@@ -23,6 +23,8 @@ All active work remains on separate branches and open draft PRs. Successful CI i
 - [#4 — Bundle size and lazy modules](https://github.com/HexDrifter0/BLACKVEIL/issues/4): budget and 7/7 chunk split are verified; browser/mobile smoke tests remain.
 - [#9 — Concurrency-safe provider rate limit](https://github.com/HexDrifter0/BLACKVEIL/issues/9): PR #11 implements the atomic RPC, explicit audit failure handling and public-indicator privacy checks. Disposable PostgreSQL and Deno tests passed; hosted Supabase deployment remains unperformed and unapproved.
 
+- [#12 — Protect main and require verified CI](https://github.com/HexDrifter0/BLACKVEIL/issues/12): GitHub reports `main` as unprotected, with protection disabled and no required status checks. No settings were changed; branch protection/rulesets require owner approval.
+
 ## Environment and safety
 
 - Supabase Preview branches are reported disabled. PR #11 tests SQL against a disposable PostgreSQL 16 service, not a complete disposable Supabase stack and not the hosted project.
