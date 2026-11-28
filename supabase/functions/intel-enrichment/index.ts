@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { classifyIndicator, isPublicIndicator } from "./indicator.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,12 +13,17 @@ function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
-function classify(value: string): "ip" | "domain" | "hash" | null {
-  const ip = value.match(/^(\d{1,3}\.){3}\d{1,3}$/);
-  if (ip && value.split(".").every(part => Number(part) >= 0 && Number(part) <= 255)) return "ip";
-  if (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value)) return "hash";
-  if (value.length <= 253 && /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(value)) return "domain";
-  return null;
+function readKeyMap(name: string): Record<string, string> {
+  const raw = Deno.env.get(name);
+  if (!raw) return {};
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return parsed as Record<string, string>;
+  } catch {
+    return {};
+  }
 }
 
 async function requestJson(url: string, init: RequestInit = {}) {
@@ -32,10 +38,12 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+  const publishableKeys = readKeyMap("SUPABASE_PUBLISHABLE_KEYS");
   const anonKey = publishableKeys.default;
   const authorization = req.headers.get("Authorization");
-  if (!supabaseUrl || !anonKey || !authorization) return reply(401, { error: "authentication_required" });
+
+  if (!supabaseUrl || !anonKey) return reply(503, { error: "server_configuration_missing" });
+  if (!authorization) return reply(401, { error: "authentication_required" });
 
   const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -44,10 +52,16 @@ Deno.serve(async (req: Request) => {
   let payload: { indicator?: unknown };
   try { payload = await req.json(); } catch { return reply(400, { error: "invalid_json" }); }
   const indicator = typeof payload.indicator === "string" ? payload.indicator.trim().toLowerCase() : "";
-  const kind = classify(indicator);
+  const kind = classifyIndicator(indicator);
   if (!kind) return reply(400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
+  if (!isPublicIndicator(indicator, kind)) {
+    return reply(400, {
+      error: "non_public_indicator",
+      message: "Private, loopback, reserved and local-only indicators are not sent to external providers.",
+    });
+  }
 
-  const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const secretKeys = readKeyMap("SUPABASE_SECRET_KEYS");
   const serviceKey = secretKeys.default;
   if (!serviceKey) return reply(503, { error: "server_configuration_missing" });
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
