@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "deno.json"
       - "scripts/test-intel-rate-limit.sh"
       - ".github/workflows/supabase-rate-limit.yml"
 
@@ -47,6 +48,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/intel-enrichment/index.ts
+      - name: Test indicator privacy boundaries
+        run: deno test supabase/functions/intel-enrichment/indicator_test.ts
       - name: Apply migrations and test concurrent quota enforcement
         env:
           PGHOST: 127.0.0.1
