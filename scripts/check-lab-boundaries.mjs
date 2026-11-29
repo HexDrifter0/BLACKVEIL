@@ -17,7 +17,7 @@ function requireCondition(condition, message) {
 
 function parseMemoryBytes(value) {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
-  const match = /^([0-9]+(?:\\.[0-9]+)?)\\s*(b|k|kb|kib|m|mb|mib|g|gb|gib)?$/i.exec(String(value ?? '').trim());
+  const match = /^([0-9]+(?:\.[0-9]+)?)\s*(b|k|kb|kib|m|mb|mib|g|gb|gib)?$/i.exec(String(value ?? '').trim());
   if (!match) return Number.NaN;
 
   const multipliers = {
