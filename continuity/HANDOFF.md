@@ -16,6 +16,24 @@ PR #11 now also removes wildcard CORS from the authenticated `intel-enrichment` 
 
 This is still branch-only. Hosted Supabase function version 6 has not received the CORS, privacy, audit-failure or atomic-quota fixes. Do not deploy or apply migrations without explicit owner approval.
 
+## Additional verified work — 2026-11-30
+
+### PR #14 — Supabase RLS regression
+- Expanded PostgreSQL 16 tests to verify owner-scoped INSERT, UPDATE and DELETE behavior, including rejection of cross-owner inserts and ownership changes.
+- RLS regression [46322397966](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397966) passed.
+- Application CI [46322397969](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397969) passed.
+- Migration remains unapplied to hosted Supabase.
+
+### PR #2 — Local cyber-range hardening
+- All lab containers now drop all Linux capabilities and enforce `no-new-privileges:true`; Kali keeps only `NET_RAW`.
+- Enforced CPU, memory and PID caps for Juice Shop, WebGoat, Kali and ZAP.
+- Disabled automatic restarts for intentionally vulnerable services.
+- Extended the CI guard to enforce privilege, resource and restart limits; documented the constraints.
+- CI [46322520913](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322520913) passed.
+- Docker Compose normalization and guard passed in CI; local Docker runtime smoke testing was unavailable.
+
+Both PRs remain draft and unmerged. No hosted database changes, deployment, paid services or repository settings were changed.
+
 ## Immediate priorities
 
 1. **Finish reproducible dependency installation (PR #7 / issue #3).**
