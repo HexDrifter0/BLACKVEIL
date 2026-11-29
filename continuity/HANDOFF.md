@@ -2,6 +2,20 @@
 
 Read this file and `continuity/STATUS.md`, then verify live GitHub and Supabase state before making changes. No open draft PR is part of `main`.
 
+## Latest verified changes — 2026-11-30
+
+PR #11 now also removes wildcard CORS from the authenticated `intel-enrichment` function.
+
+- Exact-origin allow-list defaults to GitHub Pages and loopback Vite development origins.
+- `BLACKVEIL_ALLOWED_ORIGINS` optionally replaces the defaults with comma-separated exact origins.
+- Unknown and opaque `null` origins are rejected; requests without Origin remain server-to-server only and still require JWT auth.
+- New Deno tests cover defaults, overrides, wildcard/malformed values, empty allow-list behavior and response headers.
+- Application CI [46322173787](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322173787) passed.
+- Supabase regression CI [46322173864](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322173864) passed: Deno type-check, 5/5 indicator tests, 4/4 CORS tests and PostgreSQL 16 quota tests.
+- Current PR #11 head: `31458c149f2123cbe69b36d4592a2c65e4e9d26d`.
+
+This is still branch-only. Hosted Supabase function version 6 has not received the CORS, privacy, audit-failure or atomic-quota fixes. Do not deploy or apply migrations without explicit owner approval.
+
 ## Immediate priorities
 
 1. **Finish reproducible dependency installation (PR #7 / issue #3).**
