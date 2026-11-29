@@ -8,6 +8,8 @@ const INTERNAL_DOMAIN_SUFFIXES = [
   "example",
   "invalid",
   "home.arpa",
+  "arpa",
+  "alt",
   "lan",
   "corp",
   "onion",
