@@ -5,6 +5,7 @@ import {
   isPublicIndicator,
   getPublicRdapUrl,
 } from "./indicator.ts";
+import { getPublicRdapUrl as getPublicRdapUrlFromFrontend } from "../../../src/lib/indicator.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -83,4 +84,11 @@ Deno.test("constructs RDAP URLs only for public IPv4 addresses and domains", () 
   for (const value of ["192.168.1.1", "127.0.0.1", "printer.local", "service.internal", "d41d8cd98f00b204e9800998ecf8427e"]) {
     assert(getPublicRdapUrl(value) === null, `${value} must not produce an external RDAP URL`);
   }
+});
+
+Deno.test("frontend and Edge Function resolve the same shared indicator policy", () => {
+  assert(
+    getPublicRdapUrl === getPublicRdapUrlFromFrontend,
+    "frontend and Edge Function must use the same _shared module implementation",
+  );
 });
