@@ -3,6 +3,7 @@ import {
   isPublicDomain,
   isPublicIPv4,
   isPublicIndicator,
+  getPublicRdapUrl,
 } from "./indicator.ts";
 
 function assert(condition: boolean, message: string): void {
@@ -73,4 +74,13 @@ Deno.test("allows public DNS domains and hashes", () => {
   assert(isPublicDomain("example.com"), "public domain should be accepted");
   assert(isPublicDomain("security.example.org"), "subdomain should be accepted");
   assert(isPublicIndicator("d41d8cd98f00b204e9800998ecf8427e", "hash"), "hash should be accepted");
+});
+
+Deno.test("constructs RDAP URLs only for public IPv4 addresses and domains", () => {
+  assert(getPublicRdapUrl("8.8.8.8") === "https://rdap.org/ip/8.8.8.8", "public IPv4 should produce an RDAP URL");
+  assert(getPublicRdapUrl("example.com") === "https://rdap.org/domain/example.com", "public domain should produce an RDAP URL");
+
+  for (const value of ["192.168.1.1", "127.0.0.1", "printer.local", "service.internal", "d41d8cd98f00b204e9800998ecf8427e"]) {
+    assert(getPublicRdapUrl(value) === null, `${value} must not produce an external RDAP URL`);
+  }
 });
