@@ -67,7 +67,8 @@ grant select on public.academy_course_progress, public.certificate_orders to aut
 
 insert into auth.users(id) values
   ('11111111-1111-4111-8111-111111111111'),
-  ('22222222-2222-4222-8222-222222222222');
+  ('22222222-2222-4222-8222-222222222222'),
+  ('33333333-3333-4333-8333-333333333333');
 insert into public.profiles(id) values
   ('11111111-1111-4111-8111-111111111111'),
   ('22222222-2222-4222-8222-222222222222');
@@ -151,13 +152,42 @@ begin
   if n <> 1 then raise exception 'academy RLS returned %, expected 1', n; end if;
   select count(*) into n from public.certificate_orders;
   if n <> 1 then raise exception 'certificate order RLS returned %, expected 1', n; end if;
+  -- Neither the owner nor another user may be deleted through the profile API.
   delete from public.profiles where id = '11111111-1111-4111-8111-111111111111';
   get diagnostics n = row_count;
-  if n <> 0 then raise exception 'profile deletion unexpectedly passed RLS'; end if;
+  if n <> 0 then raise exception 'owner profile deletion unexpectedly passed RLS'; end if;
+
+  delete from public.profiles where id = '22222222-2222-4222-8222-222222222222';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'another user profile was visible to DELETE'; end if;
+
+  -- UPDATE's USING clause must hide another owner's row.
+  update public.profiles
+     set id = '33333333-3333-4333-8333-333333333333'
+   where id = '22222222-2222-4222-8222-222222222222';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'another user profile was visible to UPDATE'; end if;
+
+  -- INSERT and changing ownership must fail the WITH CHECK predicate.
+  begin
+    insert into public.profiles(id) values ('33333333-3333-4333-8333-333333333333');
+    raise exception 'insert for another user unexpectedly passed RLS';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.profiles
+       set id = '33333333-3333-4333-8333-333333333333'
+     where id = '11111111-1111-4111-8111-111111111111';
+    raise exception 'changing profile ownership unexpectedly passed RLS';
+  exception when insufficient_privilege then
+    null;
+  end;
 end $$;
 rollback;
 
-select 'PASS: profile policies are narrow and non-duplicated.' as result;
+select 'PASS: profile policies are narrow, non-duplicated and owner-scoped for INSERT/UPDATE/DELETE.' as result;
 select 'PASS: academy/certificate policies use scalar auth.uid() and preserve owner isolation.' as result;
 select 'PASS: certificate_orders.user_id index exists and all three tables retain RLS.' as result;
 SQL
