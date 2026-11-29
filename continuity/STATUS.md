@@ -81,6 +81,21 @@ The PR remains draft and unmerged. Hosted Supabase is still on Edge Function ver
 
 Both PRs remain draft and unmerged. No hosted database changes, deployment, paid services or repository settings were changed.
 
+## PR #11 final security pass — 2026-11-30
+
+A deeper review found that the Threat Intelligence IOC register had a separate direct RDAP request. It now uses the same public-indicator policy as Internet Intelligence and the Edge Function.
+
+- Canonical policy: `supabase/functions/_shared/indicator.ts`.
+- Frontend re-export: `src/lib/indicator.ts`.
+- Edge Function re-export: `supabase/functions/intel-enrichment/indicator.ts`.
+- Deno tests verify both paths resolve to the same module and that only public IPv4/domain indicators produce RDAP URLs.
+- The authenticated Edge Function now uses exact-origin CORS allow-listing; wildcard CORS is removed.
+- A `threat_intelligence.enrichment_requested` audit event is persisted before provider egress; if it fails, no external request is made.
+- Latest validated code commit: `b14acf704d90881a0f6ca43027fe70c0d2beb398`. A later documentation-only commit `bb3012f9c6485d18600a77a3beeed58c6691ff21` updates backend setup notes and PR details.
+- Application CI [46323049853](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323049853): passed.
+- Supabase regression CI [46323049987](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323049987): passed — Deno check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
+
 ## Environment and safety
 
 - `main` is unprotected according to GitHub branch metadata. Branch protection/rulesets require owner approval and have not been changed.
