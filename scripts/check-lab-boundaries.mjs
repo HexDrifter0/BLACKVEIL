@@ -15,6 +15,26 @@ function requireCondition(condition, message) {
   if (!condition) fail(message);
 }
 
+function parseMemoryBytes(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const match = /^([0-9]+(?:\\.[0-9]+)?)\\s*(b|k|kb|kib|m|mb|mib|g|gb|gib)?$/i.exec(String(value ?? '').trim());
+  if (!match) return Number.NaN;
+
+  const multipliers = {
+    b: 1,
+    k: 1024,
+    kb: 1000,
+    kib: 1024,
+    m: 1024 ** 2,
+    mb: 1000 ** 2,
+    mib: 1024 ** 2,
+    g: 1024 ** 3,
+    gb: 1000 ** 3,
+    gib: 1024 ** 3,
+  };
+  return Number(match[1]) * multipliers[(match[2] ?? 'b').toLowerCase()];
+}
+
 let config;
 try {
   const output = execFileSync(
@@ -46,6 +66,35 @@ const expectedLoopbackPorts = {
 requireCondition(internalNetworks.size > 0, 'At least one Docker network must be marked internal: true.');
 
 for (const [name, service] of Object.entries(services)) {
+  const droppedCapabilities = (service.cap_drop ?? []).map((value) => String(value).toUpperCase());
+  requireCondition(
+    droppedCapabilities.includes('ALL'),
+    `${name} must drop all Linux capabilities.`,
+  );
+  requireCondition(
+    (service.security_opt ?? []).includes('no-new-privileges:true'),
+    `${name} must enforce no-new-privileges:true.`,
+  );
+
+  const memoryBytes = parseMemoryBytes(service.mem_limit);
+  requireCondition(
+    Number.isFinite(memoryBytes) && memoryBytes > 0 && memoryBytes <= 2 * 1024 ** 3,
+    `${name} must have a finite memory limit no greater than 2 GiB.`,
+  );
+  const cpuLimit = Number(service.cpus);
+  requireCondition(
+    Number.isFinite(cpuLimit) && cpuLimit > 0 && cpuLimit <= 2,
+    `${name} must have a CPU limit greater than 0 and no greater than 2 cores.`,
+  );
+  const processLimit = Number(service.pids_limit);
+  requireCondition(
+    Number.isInteger(processLimit) && processLimit > 0 && processLimit <= 512,
+    `${name} must have a finite PID limit no greater than 512.`,
+  );
+  requireCondition(
+    service.restart === undefined || service.restart === 'no',
+    `${name} must not restart automatically; start vulnerable lab services explicitly.`,
+  );
   requireCondition(service.privileged !== true, `${name} must not run in privileged mode.`);
   requireCondition(service.network_mode !== 'host', `${name} must not use host networking.`);
   requireCondition(!(service.devices ?? []).length, `${name} must not receive direct host device access.`);
@@ -145,4 +194,4 @@ if (process.exitCode) {
   process.exit(process.exitCode);
 }
 
-console.log('[lab-boundary] PASS: targets are loopback-only; tool containers are opt-in, isolated, and unprivileged.');
+console.log('[lab-boundary] PASS: targets are loopback-only; all containers drop capabilities, disable privilege escalation, enforce CPU/memory/PID limits, and do not auto-restart.');
