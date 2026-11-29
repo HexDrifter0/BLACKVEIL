@@ -1,16 +1,16 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { classifyIndicator, isPublicIndicator } from "./indicator.ts";
+import { buildCorsHeaders, isAllowedOrigin } from "./cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+const configuredOrigins = Deno.env.get("BLACKVEIL_ALLOWED_ORIGINS");
 
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+function corsHeaders(req: Request): Headers {
+  return buildCorsHeaders(req.headers.get("Origin"), configuredOrigins);
+}
+
+function reply(req: Request, status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders(req) });
 }
 
 function readKeyMap(name: string): Record<string, string> {
@@ -34,28 +34,35 @@ async function requestJson(url: string, init: RequestInit = {}) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
+  const origin = req.headers.get("Origin");
+  if (!isAllowedOrigin(origin, configuredOrigins)) {
+    return reply(req, 403, { error: "origin_not_allowed" });
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(req) });
+  }
+  if (req.method !== "POST") return reply(req, 405, { error: "method_not_allowed" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const publishableKeys = readKeyMap("SUPABASE_PUBLISHABLE_KEYS");
   const anonKey = publishableKeys.default;
   const authorization = req.headers.get("Authorization");
 
-  if (!supabaseUrl || !anonKey) return reply(503, { error: "server_configuration_missing" });
-  if (!authorization) return reply(401, { error: "authentication_required" });
+  if (!supabaseUrl || !anonKey) return reply(req, 503, { error: "server_configuration_missing" });
+  if (!authorization) return reply(req, 401, { error: "authentication_required" });
 
   const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) return reply(401, { error: "invalid_session" });
+  if (authError || !authData.user) return reply(req, 401, { error: "invalid_session" });
 
   let payload: { indicator?: unknown };
-  try { payload = await req.json(); } catch { return reply(400, { error: "invalid_json" }); }
+  try { payload = await req.json(); } catch { return reply(req, 400, { error: "invalid_json" }); }
   const indicator = typeof payload.indicator === "string" ? payload.indicator.trim().toLowerCase() : "";
   const kind = classifyIndicator(indicator);
-  if (!kind) return reply(400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
+  if (!kind) return reply(req, 400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
   if (!isPublicIndicator(indicator, kind)) {
-    return reply(400, {
+    return reply(req, 400, {
       error: "non_public_indicator",
       message: "Private, loopback, reserved and local-only indicators are not sent to external providers.",
     });
@@ -63,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
   const secretKeys = readKeyMap("SUPABASE_SECRET_KEYS");
   const serviceKey = secretKeys.default;
-  if (!serviceKey) return reply(503, { error: "server_configuration_missing" });
+  if (!serviceKey) return reply(req, 503, { error: "server_configuration_missing" });
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   // Quota consumption is serialized in PostgreSQL. A count-then-insert sequence
@@ -77,15 +84,15 @@ Deno.serve(async (req: Request) => {
     });
     if (error || typeof data !== "boolean") {
       console.error("intel-enrichment rate-limit RPC failed", error?.code ?? "invalid_rpc_response");
-      return reply(503, { error: "rate_limit_unavailable" });
+      return reply(req, 503, { error: "rate_limit_unavailable" });
     }
     rateAllowed = data;
   } catch (error) {
     console.error("intel-enrichment rate-limit RPC threw", error instanceof Error ? error.name : "unknown");
-    return reply(503, { error: "rate_limit_unavailable" });
+    return reply(req, 503, { error: "rate_limit_unavailable" });
   }
 
-  if (!rateAllowed) return reply(429, { error: "rate_limit_exceeded", limit: "5 requests per minute" });
+  if (!rateAllowed) return reply(req, 429, { error: "rate_limit_exceeded", limit: "5 requests per minute" });
 
   const results: Record<string, unknown> = {};
   const run = async (name: string, keyNames: string[], operation: () => Promise<unknown>) => {
@@ -133,12 +140,12 @@ Deno.serve(async (req: Request) => {
     });
     if (auditError) {
       console.error("intel-enrichment audit persistence failed", auditError.code ?? "unknown");
-      return reply(503, { error: "audit_persistence_failed" });
+      return reply(req, 503, { error: "audit_persistence_failed" });
     }
   } catch (error) {
     console.error("intel-enrichment audit persistence threw", error instanceof Error ? error.name : "unknown");
-    return reply(503, { error: "audit_persistence_failed" });
+    return reply(req, 503, { error: "audit_persistence_failed" });
   }
 
-  return reply(200, { indicator, indicator_type: kind, results });
+  return reply(req, 200, { indicator, indicator_type: kind, results });
 });
