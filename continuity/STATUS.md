@@ -1,6 +1,6 @@
 # BLACKVEIL — Continuity Status
 
-Last verified: 2026-11-29
+Last verified: 2026-11-30
 Default branch: `main` — `c6452e6f3bee4af39ea4ab2d07338c5306abe63e`
 
 ## Current repository state
@@ -44,6 +44,24 @@ PR #14 adds a migration and disposable PostgreSQL tests for these findings. It h
 - [#9 — Concurrency-safe provider rate limit](https://github.com/HexDrifter0/BLACKVEIL/issues/9): PR #11 includes atomic quota, audit failure handling and private-indicator blocking across browser and Edge Function paths. Hosted version 6 remains on the old implementation.
 - [#12 — Protect main and require verified CI](https://github.com/HexDrifter0/BLACKVEIL/issues/12): GitHub reports `main` unprotected, with protection disabled and no required status checks. No settings were changed.
 - [#13 — Supabase RLS/index advisor findings](https://github.com/HexDrifter0/BLACKVEIL/issues/13): addressed in draft PR #14; disposable PostgreSQL regression passed.
+
+## Latest execution — 2026-11-30
+
+PR #11 was extended with an exact-origin CORS policy for the authenticated `intel-enrichment` Edge Function.
+
+- New files: `supabase/functions/intel-enrichment/cors.ts` and `cors_test.ts`.
+- Removed wildcard `Access-Control-Allow-Origin: *`.
+- Default allowed origins: `https://hexdrifter0.github.io`, `http://localhost:5173`, `http://127.0.0.1:5173`.
+- Optional `BLACKVEIL_ALLOWED_ORIGINS` replaces defaults with comma-separated exact origins; wildcard/malformed values are ignored; an explicitly empty value denies browser origins.
+- Unknown and opaque `null` origins receive HTTP 403. Requests without Origin remain usable server-to-server but still require a valid Supabase JWT.
+- `Vary: Origin` is set; CORS is not treated as authentication.
+
+Verified on PR #11 head `31458c149f2123cbe69b36d4592a2c65e4e9d26d`:
+- Application CI [46322173787](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322173787): success.
+- Supabase rate-limit regression [46322173864](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322173864): success.
+- Deno type-check: passed; indicator tests 5/5; CORS tests 4/4; PostgreSQL 16 quota/concurrency/permissions/retention tests passed.
+
+The PR remains draft and unmerged. Hosted Supabase is still on Edge Function version 6; no migration or function deployment has occurred. The exact-origin policy is not active in production until the PR is reviewed and an approved release configures any required origin override.
 
 ## Environment and safety
 
