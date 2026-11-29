@@ -43,13 +43,16 @@ jobs:
         run: npm install
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Check Supabase Edge Function types
+      - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/intel-enrichment/index.ts
-      - name: Test indicator privacy boundaries
-        run: deno test supabase/functions/intel-enrichment/indicator_test.ts
+      - name: Check Supabase Edge Function types
+        run: deno check supabase/functions/intel-enrichment/index.ts
+      - name: Test indicator privacy and CORS boundaries
+        run: |
+          deno test supabase/functions/intel-enrichment/indicator_test.ts
+          deno test supabase/functions/intel-enrichment/cors_test.ts
       - name: Apply migrations and test concurrent quota enforcement
         env:
           PGHOST: 127.0.0.1
