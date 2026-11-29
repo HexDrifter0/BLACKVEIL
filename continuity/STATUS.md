@@ -91,9 +91,9 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - Deno tests verify both paths resolve to the same module and that only public IPv4/domain indicators produce RDAP URLs.
 - The authenticated Edge Function now uses exact-origin CORS allow-listing; wildcard CORS is removed.
 - A `threat_intelligence.enrichment_requested` audit event is persisted before provider egress; if it fails, no external request is made.
-- Latest validated code commit: `b14acf704d90881a0f6ca43027fe70c0d2beb398`. The latest PR #11 head is `bb3012f9c6485d18600a77a3beeed58c6691ff21` (backend setup documentation); the tested implementation is included in that head.
+- Latest validated code commit: `529e4e06771331330615f5397191926f29d0ee04`. The latest PR #11 head is `c18f8819f8bf04d21501024e498e94a0e3d7d826` (backend setup documentation); the tested implementation is included in that head.
 - Application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222): passed.
-- Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno check, 7/7 indicator/shared-module tests (including `.arpa` and `.alt`), 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Environment and safety
