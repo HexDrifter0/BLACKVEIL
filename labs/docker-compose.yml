@@ -4,7 +4,14 @@ services:
   juice-shop:
     image: bkimminich/juice-shop:latest
     container_name: blackveil-juice-shop
-    restart: unless-stopped
+    restart: "no"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:3000:3000"
     networks:
@@ -13,7 +20,14 @@ services:
   webgoat:
     image: webgoat/webgoat:latest
     container_name: blackveil-webgoat
-    restart: unless-stopped
+    restart: "no"
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       TZ: UTC
     ports:
@@ -28,6 +42,10 @@ services:
       dockerfile: Dockerfile.kali
     container_name: blackveil-kali
     profiles: ["tools"]
+    restart: "no"
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 512
     init: true
     cap_drop:
       - ALL
@@ -48,6 +66,14 @@ services:
     image: ghcr.io/zaproxy/zaproxy:stable
     container_name: blackveil-zap
     profiles: ["tools"]
+    restart: "no"
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     entrypoint: ["zap-baseline.py"]
     networks:
       - labnet
