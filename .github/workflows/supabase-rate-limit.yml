@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "src/lib/indicator.ts"
+      - "src/MissionModules.tsx"
       - "deno.json"
       - "scripts/test-intel-rate-limit.sh"
       - ".github/workflows/supabase-rate-limit.yml"
@@ -12,6 +14,8 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "src/lib/indicator.ts"
+      - "src/MissionModules.tsx"
       - "deno.json"
       - "scripts/test-intel-rate-limit.sh"
       - ".github/workflows/supabase-rate-limit.yml"
