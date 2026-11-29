@@ -8,12 +8,12 @@ PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared pr
 
 - Canonical indicator policy: `supabase/functions/_shared/indicator.ts`.
 - Frontend re-export: `src/lib/indicator.ts`; Edge Function re-export: `supabase/functions/intel-enrichment/indicator.ts`.
-- The Threat Intelligence IOC register validates RDAP targets before fetch; private/local/reserved/unsupported indicators stay local.
+- The Threat Intelligence IOC register validates RDAP targets before fetch; private/local/reserved/unsupported indicators stay local; `.arpa` reverse-DNS and `.alt` names are blocked.
 - The Edge Function rejects unlisted and opaque `null` browser origins; `BLACKVEIL_ALLOWED_ORIGINS` overrides the exact-origin defaults.
 - `threat_intelligence.enrichment_requested` is persisted before provider egress; no provider call occurs if that audit insert fails.
 - Latest PR #11 head: `bb3012f9c6485d18600a77a3beeed58c6691ff21`.
-- Application CI [46323062609](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062609): passed.
-- Supabase regression CI [46323062586](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062586): passed — Deno type-check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222): passed.
+- Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno type-check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Additional verified work — 2026-11-30
@@ -45,8 +45,8 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - The authenticated Edge Function now uses exact-origin CORS allow-listing; wildcard CORS is removed.
 - A `threat_intelligence.enrichment_requested` audit event is persisted before provider egress; if it fails, no external request is made.
 - Latest validated code commit: `b14acf704d90881a0f6ca43027fe70c0d2beb398`. The latest PR #11 head is `bb3012f9c6485d18600a77a3beeed58c6691ff21` (backend setup documentation); the tested implementation is included in that head.
-- Application CI [46323062609](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062609): passed.
-- Supabase regression CI [46323062586](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062586): passed — Deno check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222): passed.
+- Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Immediate priorities
@@ -61,7 +61,7 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 2. **Finish and release-review provider privacy/rate-limit work (PR #11 / issue #9).**
    - Canonical privacy policy now lives in Supabase `_shared`; browser DNS/RDAP/CT, the IOC register's RDAP path and Edge Function provider requests use the same guard.
    - Exact-origin CORS and pre-egress audit persistence are implemented on PR #11.
-   - Latest application CI [46323062609](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062609) and regression CI [46323062586](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323062586) passed; 7/7 indicator tests, 4/4 CORS tests and disposable PostgreSQL 16 quota tests passed.
+   - Latest application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222) and regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216) passed; 7/7 indicator tests, 4/4 CORS tests and disposable PostgreSQL 16 quota tests passed.
    - The live Supabase project is active but `intel-enrichment` is still deployed at version 6. The hosted migration list does not include the atomic migration; live code still has the old count-then-insert check and ignores audit insert errors.
    - Do not apply migration or deploy function without explicit owner approval. After approval, release in order: apply migration, deploy matching Edge Function, verify version/migration history, then test authenticated quota/privacy/audit behavior.
 
