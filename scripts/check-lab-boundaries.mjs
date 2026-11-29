@@ -67,6 +67,13 @@ requireCondition(internalNetworks.size > 0, 'At least one Docker network must be
 
 for (const [name, service] of Object.entries(services)) {
   const droppedCapabilities = (service.cap_drop ?? []).map((value) => String(value).toUpperCase());
+  const addedCapabilities = (service.cap_add ?? []).map((value) => String(value).toUpperCase());
+  if (name !== 'kali') {
+    requireCondition(
+      addedCapabilities.length === 0,
+      `${name} must not add Linux capabilities.`,
+    );
+  }
   requireCondition(
     droppedCapabilities.includes('ALL'),
     `${name} must drop all Linux capabilities.`,
