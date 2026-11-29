@@ -63,6 +63,24 @@ Verified on PR #11 head `31458c149f2123cbe69b36d4592a2c65e4e9d26d`:
 
 The PR remains draft and unmerged. Hosted Supabase is still on Edge Function version 6; no migration or function deployment has occurred. The exact-origin policy is not active in production until the PR is reviewed and an approved release configures any required origin override.
 
+## Additional verified work — 2026-11-30
+
+### PR #14 — Supabase RLS regression
+- Expanded PostgreSQL 16 tests to verify owner-scoped INSERT, UPDATE and DELETE behavior, including rejection of cross-owner inserts and ownership changes.
+- RLS regression [46322397966](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397966) passed.
+- Application CI [46322397969](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397969) passed.
+- Migration remains unapplied to hosted Supabase.
+
+### PR #2 — Local cyber-range hardening
+- All lab containers now drop all Linux capabilities and enforce `no-new-privileges:true`; Kali keeps only `NET_RAW`.
+- Enforced CPU, memory and PID caps for Juice Shop, WebGoat, Kali and ZAP.
+- Disabled automatic restarts for intentionally vulnerable services.
+- Extended the CI guard to enforce privilege, resource and restart limits; documented the constraints.
+- CI [46322520913](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322520913) passed.
+- Docker Compose normalization and guard passed in CI; local Docker runtime smoke testing was unavailable.
+
+Both PRs remain draft and unmerged. No hosted database changes, deployment, paid services or repository settings were changed.
+
 ## Environment and safety
 
 - `main` is unprotected according to GitHub branch metadata. Branch protection/rulesets require owner approval and have not been changed.
