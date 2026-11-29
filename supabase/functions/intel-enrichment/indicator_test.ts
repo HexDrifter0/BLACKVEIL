@@ -3,8 +3,8 @@ import {
   isPublicDomain,
   isPublicIPv4,
   isPublicIndicator,
+  getPublicRdapUrl,
 } from "./indicator.ts";
-import { getPublicRdapUrl } from "../../../src/lib/indicator.ts";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
