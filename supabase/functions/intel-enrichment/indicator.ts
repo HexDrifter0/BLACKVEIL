@@ -1,1 +1,1 @@
-export * from "../../../src/lib/indicator.ts";
+export * from "../_shared/indicator.ts";
