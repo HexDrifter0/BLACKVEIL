@@ -80,3 +80,18 @@ export function isPublicIndicator(value: string, kind: IndicatorKind): boolean {
   if (kind === "domain") return isPublicDomain(value);
   return kind === "hash";
 }
+
+
+/**
+ * Return an RDAP URL only for a validated, globally routable IPv4 address or
+ * public DNS name. Callers must treat null as a hard no-egress decision.
+ */
+export function getPublicRdapUrl(value: string): string | null {
+  const normalized = value.trim().toLowerCase();
+  const kind = classifyIndicator(normalized);
+  if (kind !== "ip" && kind !== "domain") return null;
+  if (!isPublicIndicator(normalized, kind)) return null;
+
+  const resource = kind === "ip" ? "ip" : "domain";
+  return `https://rdap.org/${resource}/${encodeURIComponent(normalized)}`;
+}
