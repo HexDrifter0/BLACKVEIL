@@ -94,6 +94,26 @@ Deno.serve(async (req: Request) => {
 
   if (!rateAllowed) return reply(req, 429, { error: "rate_limit_exceeded", limit: "5 requests per minute" });
 
+  // Persist the user's intent before any external provider request. If the
+  // later completion event cannot be written, this start event still proves
+  // that an authenticated enrichment request was initiated.
+  try {
+    const { error: auditStartError } = await supabase.from("audit_events").insert({
+      user_id: authData.user.id,
+      event_type: "threat_intelligence.enrichment_requested",
+      resource_type: "indicator",
+      resource_id: indicator,
+      metadata: { indicator_type: kind, phase: "started" },
+    });
+    if (auditStartError) {
+      console.error("intel-enrichment request audit persistence failed", auditStartError.code ?? "unknown");
+      return reply(req, 503, { error: "audit_persistence_failed" });
+    }
+  } catch (error) {
+    console.error("intel-enrichment request audit persistence threw", error instanceof Error ? error.name : "unknown");
+    return reply(req, 503, { error: "audit_persistence_failed" });
+  }
+
   const results: Record<string, unknown> = {};
   const run = async (name: string, keyNames: string[], operation: () => Promise<unknown>) => {
     if (keyNames.some(key => !Deno.env.get(key))) {
