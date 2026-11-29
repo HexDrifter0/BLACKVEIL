@@ -54,10 +54,12 @@ The authenticated Supabase Edge Function `intel-enrichment` is deployed and call
 
 The PR #11 release order is: review and approve the migration, apply it to the intended Supabase project, deploy the matching Edge Function, then verify the deployed function version and exercise authenticated rate-limit/privacy/audit behavior. No release is authorized by this documentation change.
 
+The PR #11 branch also restricts browser CORS to exact origins. Defaults are the documented GitHub Pages origin (`https://hexdrifter0.github.io`) and local Vite origins (`http://localhost:5173` and `http://127.0.0.1:5173`). Set `BLACKVEIL_ALLOWED_ORIGINS` to a comma-separated list of exact origins to replace those defaults; wildcard values are rejected, and an explicitly empty value denies all browser origins. Requests without an `Origin` header remain available for server-to-server use but still require a valid Supabase JWT. CORS is not an authentication or authorization control.
+
 The deployed function currently supports:
 - VirusTotal for IPv4, domains and file hashes.
 - Shodan, Censys and AbuseIPDB for IPv4 addresses.
-- Supabase Auth JWT verification, an atomic per-user limit of five lookups per rolling minute, and audit events. The atomic quota is provided by `public.consume_intel_request` in `supabase/migrations/20261127010000_atomic_intel_rate_limit.sql`; only `service_role` can execute it or read the rate-limit ledger. Expired ledger events are pruned opportunistically after 24 hours.
+- Supabase Auth JWT verification and authenticated provider enrichment. The hosted version 6 still uses the original count-then-insert quota check and does not reject private indicators, restrict browser origins, or inspect audit insert errors. The atomic quota, privacy filter, exact-origin CORS policy and audit-failure handling are implemented only in PR #11 and are not deployed.
 - Server-side API keys only; provider secrets are never returned to the browser.
 
 The function is live, but provider results remain `not_configured` until the following secrets are added in Supabase Dashboard → Edge Functions → Secrets:
