@@ -14,7 +14,7 @@ All active changes remain in feature branches and draft PRs. No PR has been merg
 | Lazy workspace modules and bundle budget | `perf/lazy-load-workspace-modules-main` / PR #6 | CI passed: [45721865606](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721865606); initial entry 411.31 kB minified / 120.99 kB gzip; 7/7 lazy chunks | Browser navigation, loading/error recovery and mobile smoke tests |
 | Vite security remediation, audit gate, local bind and reproducible install | `chore/dependency-audit-report` / PR #7 | Vite 7.3.8; fail-closed npm audit gate; loopback-only dev/preview; checkout/setup-node v7; lockfile v3 committed; clean `npm ci`, audit, typecheck, build and Compose passed in [46539670559](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539670559); latest PR CI [46539848774](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539848774) passed | `main` still uses Vite 7.2.2 until PR #7 is reviewed and merged |
 | Truthful workspace status labels | `fix/accurate-workspace-status` / PR #8 | CI passed: [45721530951](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721530951) | Browser/UI review |
-| Atomic provider rate limiting, indicator privacy and browser egress hardening | `fix/atomic-intel-rate-limit` / PR #11 | Exact-origin CORS, pre-egress audit, shared `_shared` validator across Internet Intelligence/IOC/toolbox, DNS/RDAP guards, safe provider error codes, public-lookup disclosures; browser HTTP headers audit disabled pending a scoped backend; latest app CI [46540887321](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887321) and regression CI [46540887462](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887462) passed | Review SQL/function and plan approved release; hosted function remains v6; no deployment; HTTP audit backend tracked in issue #15 |
+| Atomic provider rate limiting, indicator privacy and browser egress hardening | `fix/atomic-intel-rate-limit` / PR #11 | Exact-origin CORS, pre-egress audit, shared `_shared` validator across Internet Intelligence/IOC/toolbox, DNS/RDAP guards, safe provider error codes, public-lookup disclosures; browser HTTP headers audit disabled pending a scoped backend; latest app CI [46541209492](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541209492) and regression CI [46541209540](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541209540) passed | Review SQL/function and plan approved release; hosted function remains v6; no deployment; HTTP audit backend tracked in issue #15 |
 | Supabase RLS performance tuning | `perf/supabase-rls-index-advisor-fixes` / PR #14 | Expanded authenticated DML isolation tests; PostgreSQL 16 regression [46322397966](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397966) and application CI [46322397969](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397969) passed | Review migration; no hosted application |
 
 PR #10 (Node 24 action update) was closed as superseded because its changes were incorporated into PR #7. Its branch remains available.
@@ -117,12 +117,12 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 
 ### PR #11 — provider and toolbox egress
 - Added fixed safe error codes for provider failures so fetch/runtime messages cannot expose credential-bearing Shodan URLs.
-- Added a shared public DNS URL builder for the main toolbox; RDAP uses the shared public-indicator validator.
+- Added a shared public DNS URL builder for the main toolbox; RDAP uses the shared public-indicator validator. IPv4 inputs use canonical dotted-decimal notation; ambiguous leading-zero forms are rejected.
 - Disclosed public lookup destinations and warned that syntactically public-looking subdomains may still be confidential.
 - Disabled the browser-only HTTP headers audit and tracked a scoped SSRF-safe backend in issue #15.
-- Deno provider-error tests 2/2; public DNS tests 2/2; indicator/shared-module tests 7/7; CORS tests 4/4.
+- Deno provider-error tests 2/2; public DNS tests 2/2; indicator/shared-module tests 8/8; CORS tests 4/4.
 - Disposable PostgreSQL 16 quota concurrency, per-user isolation, grants and retention tests passed.
-- Latest application CI [46540887321](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887321) and Supabase regression [46540887462](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887462) passed.
+- Latest application CI [46541209492](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541209492) and Supabase regression [46541209540](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541209540) passed.
 - Hosted Supabase remains on Edge Function v6; no migration/deployment.
 
 ### Remaining release boundaries
