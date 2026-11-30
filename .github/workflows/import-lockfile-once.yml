@@ -65,14 +65,11 @@ jobs:
           npm run build
           docker compose -f labs/docker-compose.yml config --quiet
           git diff --check
-      - name: Switch clean installs to npm ci and remove this one-time workflow
+      - name: Update README clean-install guidance
         shell: bash
         run: |
           set -euo pipefail
           sed -i 's/^npm install$/npm ci/' README.md
-          sed -i 's/      - run: npm install/      - run: npm ci/' .github/workflows/ci.yml
-          sed -i 's/        run: npm install/        run: npm ci/' .github/workflows/deploy.yml
-          rm .github/workflows/import-lockfile-once.yml
           git diff --check
       - name: Commit verified lockfile and reproducible install changes
         shell: bash
@@ -81,7 +78,6 @@ jobs:
           test "$(git branch --show-current)" = "chore/dependency-audit-report"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json README.md .github/workflows/ci.yml .github/workflows/deploy.yml
-          git add -u .github/workflows/import-lockfile-once.yml
+          git add package-lock.json README.md
           git commit -m "chore: commit verified npm lockfile and use npm ci"
           git push origin HEAD:chore/dependency-audit-report
