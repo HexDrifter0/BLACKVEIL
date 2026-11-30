@@ -17,12 +17,12 @@ const INTERNAL_DOMAIN_SUFFIXES = [
 
 export function classifyIndicator(value: string): IndicatorKind | null {
   const normalized = value.trim().toLowerCase();
-  const ipv4 = /^(\d{1,3}\.){3}\d{1,3}$/;
-  if (ipv4.test(normalized)) {
-    const octets = normalized.split(".").map(Number);
-    return octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)
-      ? "ip"
-      : null;
+  const octets = normalized.split(".");
+  if (
+    octets.length === 4 &&
+    octets.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)
+  ) {
+    return "ip";
   }
 
   if (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(normalized)) {
