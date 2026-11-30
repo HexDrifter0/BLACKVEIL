@@ -69,3 +69,11 @@ The GitHub Pages site is a static frontend. To make credentialed providers and a
 - A real enrollment flow for endpoint agents if local network/device inspection is required.
 
 Until those are deployed, the UI must continue to label these integrations as requiring server configuration. Never present a placeholder or a successful frontend build as proof that an external integration is live.
+
+
+## Browser toolbox disclosure and scope
+
+- DNS resolver queries send the validated public domain and record type to Cloudflare DNS-over-HTTPS. Local/special-use names and private/reserved IPv4 literals are blocked.
+- RDAP lookup sends only a validated public IPv4 address or public DNS name to rdap.org. Private, reserved and local-only indicators are rejected before network egress.
+- CVE search sends its search terms to the public NVD API; never enter confidential project, customer or incident data.
+- HTTP headers audit is intentionally unavailable until a scoped backend or paired agent can enforce authorization, DNS/IP validation and redirect controls. A browser-only fetch cannot reliably pin DNS resolution or guarantee isolation from private-network destinations.

@@ -14,6 +14,8 @@ import MissionModules from './MissionModules'
 import InternetRecon from './InternetRecon'
 import AuditFeed from './AuditFeed'
 import { getSupabaseClient } from './lib/supabase'
+import { getPublicDnsQueryUrl } from './lib/public-lookups'
+import { getPublicRdapUrl } from './lib/indicator'
 import './styles.css'
 
 type Profile = 'White Hat' | 'Black Hat' | 'Red Hat' | 'Blue Hat' | 'Purple Hat'
@@ -30,7 +32,7 @@ const tools: ToolItem[] = [
   { name: 'DNS resolver', description: 'Consultas DNS A, AAAA, MX, TXT, NS y CNAME', category: 'Network', icon: Globe, status: 'READY' },
   { name: 'RDAP lookup', description: 'Consulta registro y asignación IP/dominio', category: 'Recon', icon: Database, status: 'READY' },
   { name: 'CVE search', description: 'Busca vulnerabilidades en el catálogo NVD', category: 'Vulnerability intel', icon: Bug, status: 'READY' },
-  { name: 'HTTP headers audit', description: 'Inspecciona cabeceras HTTP expuestas por el navegador', category: 'Web security', icon: Server, status: 'READY' },
+  { name: 'HTTP headers audit', description: 'Pendiente de un backend/agente con alcance y controles DNS seguros', category: 'Web security', icon: Server, status: 'PLANNED' },
   { name: 'Hash laboratory', description: 'SHA-256 de texto y archivos en local', category: 'Forensics', icon: Fingerprint, status: 'READY' },
   { name: 'IOC extractor', description: 'Extrae IPs, dominios, URLs y hashes', category: 'Threat intel', icon: FileSearch, status: 'READY' },
   { name: 'Log analyzer', description: 'Inspección rápida de eventos y logs', category: 'Blue team', icon: Terminal, status: 'READY' },
@@ -137,18 +139,20 @@ function ToolModal({ name, onClose }: { name: string; onClose: () => void }) {
         const fmt = (n:number) => [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')
         setResult(`Network: ${fmt(network)}\nNetmask: ${fmt(mask)}\nBroadcast: ${fmt(broadcast)}\nTotal addresses: ${2**(32-prefix)}\nUsable hosts: ${prefix >= 31 ? 2**(32-prefix) : Math.max(0,2**(32-prefix)-2)}`)
       } else if (name === 'DNS resolver') {
-        const [domain, requestedType = 'A'] = input.trim().split(/\s+/)
+        const [rawDomain, requestedType = 'A'] = input.trim().split(/\s+/)
+        const domain = rawDomain.toLowerCase().replace(/\.$/, '')
         const recordType = requestedType.toUpperCase()
-        if (!/^[a-z0-9.-]+$/i.test(domain) || !['A','AAAA','MX','TXT','NS','CNAME'].includes(recordType)) throw new Error('Formato: example.com A (tipos: A, AAAA, MX, TXT, NS, CNAME).')
-        const response = await fetch('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(domain) + '&type=' + recordType, { headers: { accept: 'application/dns-json' } })
+        const queryUrl = getPublicDnsQueryUrl(domain, recordType)
+        if (!queryUrl) throw new Error('Introduce un dominio DNS público y un tipo A, AAAA, MX, TXT, NS o CNAME. Los nombres locales, reservados e IP privadas se bloquean.')
+        const response = await fetch(queryUrl, { headers: { accept: 'application/dns-json' } })
         if (!response.ok) throw new Error('DNS-over-HTTPS HTTP ' + response.status)
         const data = await response.json()
         setResult('Query: ' + domain + ' ' + recordType + '\nStatus: ' + (data.Status === 0 ? 'NOERROR' : 'DNS status ' + data.Status) + '\n\n' + ((data.Answer || []).map((a:any) => a.name + '  TTL=' + a.TTL + '  ' + a.data).join('\n') || 'No answers returned.'))
       } else if (name === 'RDAP lookup') {
         const value = input.trim()
-        const isIp = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value)
-        if (!isIp && !/^(?=.{1,253}$)[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) throw new Error('Introduce una dirección IPv4 o un dominio válido.')
-        const response = await fetch('https://rdap.org/' + (isIp ? 'ip/' : 'domain/') + encodeURIComponent(value), { headers: { accept: 'application/rdap+json, application/json' } })
+        const lookupUrl = getPublicRdapUrl(value)
+        if (!lookupUrl) throw new Error('Introduce una IPv4 pública o un dominio público. Las direcciones privadas, reservadas y los nombres locales se bloquean.')
+        const response = await fetch(lookupUrl, { headers: { accept: 'application/rdap+json, application/json' } })
         if (!response.ok) throw new Error('RDAP HTTP ' + response.status)
         const data = await response.json()
         setResult(['Object: ' + (data.name || data.handle || value), 'Handle: ' + (data.handle || 'not supplied'), 'Country: ' + (data.country || 'not supplied'), 'Type: ' + (data.type || 'not supplied'), 'Status: ' + ((data.status || []).join(', ') || 'not supplied'), 'Events: ' + ((data.events || []).map((e:any) => e.eventAction + ': ' + e.eventDate).join(' | ') || 'not supplied'), 'Nameservers: ' + ((data.nameservers || []).map((n:any) => n.ldhName).join(', ') || 'not supplied')].join('\n'))
@@ -186,12 +190,7 @@ function ToolModal({ name, onClose }: { name: string; onClose: () => void }) {
         const url = new URL(input.trim())
         setResult(`Protocol: ${url.protocol}\nHostname: ${url.hostname}\nPort: ${url.port || '(default)'}\nPath: ${url.pathname}\nQuery: ${url.search || '(none)'}\nFragment: ${url.hash || '(none)'}\nUsername present: ${Boolean(url.username)}\nPassword present: ${Boolean(url.password)}\n\nParameters:\n${[...url.searchParams.entries()].map(([k,v]) => `${k} = ${v}`).join('\n') || '(none)'}`)
       } else if (name === 'HTTP headers audit') {
-        const target = new URL(input.trim())
-        if (!['http:','https:'].includes(target.protocol) || target.username || target.password) throw new Error('Introduce una URL HTTP(S) sin credenciales embebidas.')
-        const response = await fetch(target.toString(), { method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'follow' })
-        const names = ['content-security-policy','strict-transport-security','x-content-type-options','referrer-policy','permissions-policy','cross-origin-opener-policy','cross-origin-resource-policy']
-        const lines = names.map(h => h.toUpperCase() + ': ' + (response.headers.get(h) || 'NOT VISIBLE / NOT PRESENT'))
-        setResult('Final URL: ' + response.url + '\nHTTP status: ' + response.status + '\nRedirected: ' + response.redirected + '\n\n' + lines.join('\n') + '\n\nBrowser CORS rules may hide response headers. NOT VISIBLE does not prove the server omitted a header.')
+        throw new Error('Esta herramienta está desactivada hasta disponer de un backend/agente que aplique autorización, resolución DNS segura y límites contra destinos privados y redirecciones.')
       } else if (name === 'Regex workbench') {
         const [pattern, flags = '', ...body] = input.split('\n')
         if (!pattern || !body.length) throw new Error('Primera línea: patrón. Segunda línea: flags opcionales tras | (ej. /gi). Resto: texto.')
@@ -203,7 +202,7 @@ function ToolModal({ name, onClose }: { name: string; onClose: () => void }) {
     } catch (e) { setResult(e instanceof Error ? e.message : 'Error inesperado.') }
     finally { setBusy(false) }
   }
-  const ready = ['Network mapper','DNS resolver','RDAP lookup','CVE search','HTTP headers audit','Hash laboratory','IOC extractor','Log analyzer','Base64 workbench','JWT inspector','Password auditor','URL inspector','Regex workbench'].includes(name)
-  return <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) onClose()}}><div className="tool-modal"><div className="modal-head"><div><div className="eyebrow">LOCAL TOOL / BROWSER EXECUTION</div><h2>{name}</h2></div><button className="icon-btn" onClick={onClose}><X size={18}/></button></div>{ready ? <><label className="field-label">{name === 'Network mapper' ? 'IPv4 / CIDR' : name === 'DNS resolver' ? 'DOMAIN AND DNS RECORD TYPE (e.g. example.com MX)' : name === 'RDAP lookup' ? 'IP ADDRESS OR DOMAIN' : name === 'CVE search' ? 'KEYWORD / PRODUCT / VERSION' : name === 'HTTP headers audit' ? 'PUBLIC HTTP(S) URL (CORS REQUIRED)' : name === 'Hash laboratory' ? 'TEXT TO HASH (SHA-256)' : name === 'IOC extractor' ? 'TEXT / INDICATORS TO INSPECT' : name === 'Log analyzer' ? 'LOG CONTENT' : name === 'Base64 workbench' ? 'FIRST LINE: ENCODE OR DECODE; NEXT LINES: TEXT' : name === 'JWT inspector' ? 'COMPACT JWT' : name === 'Password auditor' ? 'PASSWORD TO AUDIT (LOCAL ONLY)' : name === 'URL inspector' ? 'ABSOLUTE URL' : 'FIRST LINE: REGEX; SECOND LINE: FLAGS; REST: TEST TEXT'}</label><textarea value={input} onChange={e => {setInput(e.target.value);setFile(null)}} placeholder={name === 'Network mapper' ? '192.168.1.0/24' : name === 'DNS resolver' ? 'example.com A' : name === 'RDAP lookup' ? 'example.com or 8.8.8.8' : name === 'CVE search' ? 'OpenSSH 9.6' : name === 'HTTP headers audit' ? 'https://example.com' : name === 'Hash laboratory' ? 'Enter text to calculate its SHA-256 digest...' : name === 'Base64 workbench' ? 'ENCODE\nHello BLACKVEIL' : name === 'JWT inspector' ? 'eyJhbGciOi...' : name === 'Password auditor' ? 'Enter a sample password (do not use a real password).' : name === 'URL inspector' ? 'https://example.com/path?query=value' : name === 'Regex workbench' ? '^admin\n gi\nadmin\nuser\nroot' : 'Paste text to analyze...'} rows={6}/>{name === 'Hash laboratory' && <label className="file-hash-input">Or hash a file locally <input type="file" onChange={e => setFile(e.target.files?.[0] ?? null)}/></label>}<button className="primary-btn run-btn" disabled={(!input.trim() && !file) || busy} onClick={run}>{busy ? 'Processing…' : 'Run locally'} <ArrowUpRight size={15}/></button>{result && <div className="result-box"><div className="result-head">OUTPUT <button onClick={() => navigator.clipboard?.writeText(result)}>Copy</button></div><pre>{result}</pre></div>}<p className="privacy-note"><LockKeyhole size={13}/> Processing happens in this browser. Input is not uploaded.</p></> : <div className="module-placeholder"><FlaskConical size={28}/><h3>Not available yet</h3><p>This capability is not implemented. No fake scan or remote action will be executed.</p></div>}</div></div>
+  const ready = ['Network mapper','DNS resolver','RDAP lookup','CVE search','Hash laboratory','IOC extractor','Log analyzer','Base64 workbench','JWT inspector','Password auditor','URL inspector','Regex workbench'].includes(name)
+  return <div className="modal-backdrop" onMouseDown={e => {if(e.target === e.currentTarget) onClose()}}><div className="tool-modal"><div className="modal-head"><div><div className="eyebrow">LOCAL TOOL / BROWSER EXECUTION</div><h2>{name}</h2></div><button className="icon-btn" onClick={onClose}><X size={18}/></button></div>{ready ? <><label className="field-label">{name === 'Network mapper' ? 'IPv4 / CIDR' : name === 'DNS resolver' ? 'DOMAIN AND DNS RECORD TYPE (e.g. example.com MX)' : name === 'RDAP lookup' ? 'IP ADDRESS OR DOMAIN' : name === 'CVE search' ? 'KEYWORD / PRODUCT / VERSION' : name === 'HTTP headers audit' ? 'PUBLIC HTTP(S) URL (CORS REQUIRED)' : name === 'Hash laboratory' ? 'TEXT TO HASH (SHA-256)' : name === 'IOC extractor' ? 'TEXT / INDICATORS TO INSPECT' : name === 'Log analyzer' ? 'LOG CONTENT' : name === 'Base64 workbench' ? 'FIRST LINE: ENCODE OR DECODE; NEXT LINES: TEXT' : name === 'JWT inspector' ? 'COMPACT JWT' : name === 'Password auditor' ? 'PASSWORD TO AUDIT (LOCAL ONLY)' : name === 'URL inspector' ? 'ABSOLUTE URL' : 'FIRST LINE: REGEX; SECOND LINE: FLAGS; REST: TEST TEXT'}</label><textarea value={input} onChange={e => {setInput(e.target.value);setFile(null)}} placeholder={name === 'Network mapper' ? '192.168.1.0/24' : name === 'DNS resolver' ? 'example.com A' : name === 'RDAP lookup' ? 'example.com or 8.8.8.8' : name === 'CVE search' ? 'OpenSSH 9.6' : name === 'HTTP headers audit' ? 'https://example.com' : name === 'Hash laboratory' ? 'Enter text to calculate its SHA-256 digest...' : name === 'Base64 workbench' ? 'ENCODE\nHello BLACKVEIL' : name === 'JWT inspector' ? 'eyJhbGciOi...' : name === 'Password auditor' ? 'Enter a sample password (do not use a real password).' : name === 'URL inspector' ? 'https://example.com/path?query=value' : name === 'Regex workbench' ? '^admin\n gi\nadmin\nuser\nroot' : 'Paste text to analyze...'} rows={6}/>{name === 'Hash laboratory' && <label className="file-hash-input">Or hash a file locally <input type="file" onChange={e => setFile(e.target.files?.[0] ?? null)}/></label>}<button className="primary-btn run-btn" disabled={(!input.trim() && !file) || busy} onClick={run}>{busy ? 'Processing…' : 'Run locally'} <ArrowUpRight size={15}/></button>{result && <div className="result-box"><div className="result-head">OUTPUT <button onClick={() => navigator.clipboard?.writeText(result)}>Copy</button></div><pre>{result}</pre></div>}<p className="privacy-note"><LockKeyhole size={13}/>{name === 'DNS resolver' ? 'El dominio y el tipo de registro se envían a Cloudflare DNS público.' : name === 'RDAP lookup' ? 'La IPv4 o el dominio público se envía a rdap.org. Los indicadores privados/locales se bloquean.' : name === 'CVE search' ? 'Los términos de búsqueda se envían a la API pública NVD. No introduzcas información confidencial.' : 'El procesamiento se realiza en este navegador. La entrada no se sube.'}</p></> : <div className="module-placeholder"><FlaskConical size={28}/><h3>Not available yet</h3><p>This capability is not implemented. No fake scan or remote action will be executed.</p></div>}</div></div>
 }
 export default App
