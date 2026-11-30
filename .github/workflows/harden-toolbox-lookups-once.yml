@@ -110,16 +110,14 @@ jobs:
                   setResult(['Object: ' + (data.name || data.handle || value), 'Handle: ' + (data.handle || 'not supplied'), 'Country: ' + (data.country || 'not supplied'), 'Type: ' + (data.type || 'not supplied'), 'Status: ' + ((data.status || []).join(', ') || 'not supplied'), 'Events: ' + ((data.events || []).map((e:any) => e.eventAction + ': ' + e.eventDate).join(' | ') || 'not supplied'), 'Nameservers: ' + ((data.nameservers || []).map((n:any) => n.ldhName).join(', ') || 'not supplied')].join('\n'))"""
           app = replace_once(app, old_rdap, new_rdap, "RDAP lookup branch")
 
-          old_headers = r"""      } else if (name === 'HTTP headers audit') {
-                  const target = new URL(input.trim())
-                  if (!['http:','https:'].includes(target.protocol) || target.username || target.password) throw new Error('Introduce una URL HTTP(S) sin credenciales embebidas.')
-                  const response = await fetch(target.toString(), { method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'follow' })
-                  const names = ['content-security-policy','strict-transport-security','x-content-type-options','referrer-policy','permissions-policy','cross-origin-opener-policy','cross-origin-resource-policy']
-                  const lines = names.map(h => h.toUpperCase() + ': ' + (response.headers.get(h) || 'NOT VISIBLE / NOT PRESENT'))
-                  setResult('Final URL: ' + response.url + '\nHTTP status: ' + response.status + '\nRedirected: ' + response.redirected + '\n\n' + lines.join('\n') + '\n\nBrowser CORS rules may hide response headers. NOT VISIBLE does not prove the server omitted the header.')"""
-          new_headers = r"""      } else if (name === 'HTTP headers audit') {
-                  throw new Error('Esta herramienta está desactivada hasta disponer de un backend/agente que aplique autorización, resolución DNS segura y límites contra destinos privados y redirecciones.')"""
-          app = replace_once(app, old_headers, new_headers, "HTTP headers audit branch")
+          headers_start = app.find("      } else if (name === 'HTTP headers audit') {")
+          regex_start = app.find("      } else if (name === 'Regex workbench') {", headers_start + 1)
+          if headers_start < 0 or regex_start < 0:
+              raise SystemExit("Could not locate HTTP headers audit and Regex workbench boundaries.")
+          disabled_headers = """      } else if (name === 'HTTP headers audit') {
+                  throw new Error('Esta herramienta está desactivada hasta disponer de un backend/agente que aplique autorización, resolución DNS segura y límites contra destinos privados y redirecciones.')
+          """
+          app = app[:headers_start] + disabled_headers + app[regex_start:]
 
           app = replace_once(
               app,
