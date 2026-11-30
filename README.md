@@ -18,7 +18,7 @@ These profiles are workflow presets, not permission escalations. Every action re
 
 ## Development
 ```bash
-npm install
+npm ci
 npm run dev
 npm run typecheck
 npm run build
