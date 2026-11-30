@@ -2,18 +2,21 @@
 
 Read this file and `continuity/STATUS.md`, then verify live GitHub and Supabase state before making changes. No open draft PR is part of `main`.
 
-## Latest verified changes — 2026-11-30
+## Latest verified changes — 2026-12-01
 
 PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared privacy policy for the browser and Edge Function.
 
 - Canonical indicator policy: `supabase/functions/_shared/indicator.ts`.
 - Frontend re-export: `src/lib/indicator.ts`; Edge Function re-export: `supabase/functions/intel-enrichment/indicator.ts`.
-- The Threat Intelligence IOC register validates RDAP targets before fetch; private/local/reserved/unsupported indicators stay local; `.arpa` reverse-DNS and `.alt` names are blocked.
+- The Threat Intelligence IOC register and main toolbox validate RDAP/DNS targets before fetch; private/local/reserved/unsupported indicators stay local; `.arpa` reverse-DNS and `.alt` names are blocked.
+- Provider fetch/runtime errors are reduced to safe codes; raw errors cannot expose a Shodan key embedded in a URL.
+- Internet Intelligence and the toolbox disclose public lookup destinations and warn against querying confidential subdomains.
+- The browser-only HTTP headers audit is disabled and tracked for a scoped SSRF-safe backend in issue #15.
 - The Edge Function rejects unlisted and opaque `null` browser origins; `BLACKVEIL_ALLOWED_ORIGINS` overrides the exact-origin defaults.
 - `threat_intelligence.enrichment_requested` is persisted before provider egress; no provider call occurs if that audit insert fails.
-- Latest PR #11 head: `c18f8819f8bf04d21501024e498e94a0e3d7d826`.
-- Application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222): passed.
-- Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno type-check, 7/7 indicator/shared-module tests (including `.arpa` and `.alt`), 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Latest PR #11 head: `57058b7acaf77e80a28a16d3a17efa338359d915`.
+- Application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229): passed.
+- Supabase regression CI [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217): passed — Deno type-check, provider errors 2/2, public DNS 2/2, indicator/shared-module 7/7, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Additional verified work — 2026-11-30
@@ -51,17 +54,15 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 
 ## Immediate priorities
 
-1. **Finish reproducible dependency installation (PR #7 / issue #3).**
-   - Vite 7.3.8, fail-closed npm audit, loopback-only Vite dev/preview defaults and checkout/setup-node v7 are implemented on `chore/dependency-audit-report`.
-   - CI [46200038889](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200038889) passed; audit artifact reports zero vulnerabilities across 133 dependencies.
-   - The full lockfile artifact from [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) (artifact ID `15073050403`) was downloaded and inspected (lockfile v3, root dependencies match PR #7, Vite 7.3.8). It expires **2026-12-02 23:30 UTC** and is not committed. Do not create a truncated or hand-written lockfile.
-   - Commit exact lockfile bytes if a safe transfer path is available; then replace `npm install` with `npm ci`, update README installation instructions and rerun audit/typecheck/build/Compose.
-   - `main` still uses Vite 7.2.2 and the old dev/preview host binding. Do not call main remediated.
+1. **Review and prepare Vite remediation for approval (PR #7 / issue #3).**
+   - Vite 7.3.8, fail-closed npm audit, loopback-only dev/preview, exact lockfile v3 and `npm ci` in CI/Pages/README are implemented on `chore/dependency-audit-report`.
+   - Clean `npm ci`, audit (0 vulnerabilities across 84 audited packages), typecheck, build and Compose passed [46539670559](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539670559); latest PR CI [46539848774](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539848774) passed.
+   - Review the diff and dependency audit before merging. `main` still uses Vite 7.2.2 and the old dev/preview host binding; do not call main remediated.
 
-2. **Finish and release-review provider privacy/rate-limit work (PR #11 / issue #9).**
-   - Canonical privacy policy now lives in Supabase `_shared`; browser DNS/RDAP/CT, the IOC register's RDAP path and Edge Function provider requests use the same guard.
+2. **Review provider privacy/rate-limit work and release boundary (PR #11 / issue #9).**
+   - Canonical privacy policy lives in Supabase `_shared`; Internet Intelligence DNS/RDAP/CT, IOC RDAP and toolbox DNS/RDAP use shared validation. Provider errors are redacted; public egress destinations are disclosed; the browser HTTP headers audit remains disabled.
    - Exact-origin CORS and pre-egress audit persistence are implemented on PR #11.
-   - Latest application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222) and regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216) passed; 7/7 indicator tests, 4/4 CORS tests and disposable PostgreSQL 16 quota tests passed.
+   - Latest application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and regression CI [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed; provider-error tests 2/2, public DNS 2/2, indicators 7/7, CORS 4/4 and disposable PostgreSQL 16 quota tests passed.
    - The live Supabase project is active but `intel-enrichment` is still deployed at version 6. The hosted migration list does not include the atomic migration; live code still has the old count-then-insert check and ignores audit insert errors.
    - Do not apply migration or deploy function without explicit owner approval. After approval, release in order: apply migration, deploy matching Edge Function, verify version/migration history, then test authenticated quota/privacy/audit behavior.
 
@@ -75,11 +76,16 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
    - GitHub reports `main` unprotected with no required status checks. Recommend PR-only changes, required CI, review, conversation resolution and force-push/deletion restrictions.
    - Do not change branch protection or rulesets without explicit owner approval.
 
-5. **Lazy-module runtime validation (PR #6 / issue #4).**
+5. **Build the scoped HTTP headers audit backend (issue #15).**
+   - The browser-only arbitrary URL fetch is disabled because it cannot reliably prevent DNS rebinding or private-network redirects.
+   - Design an authenticated worker with asset ownership, explicit engagement scope/expiry, DNS resolution and IP pinning, per-hop redirect checks, strict egress/port/method allowlists, time/size/concurrency caps and pre/post audit events.
+   - Add regression coverage for IPv4/IPv6 special-use ranges, DNS rebinding, redirect-to-private/metadata, URL userinfo, authorization, timeout and oversized responses. Keep the UI feature disabled until reviewed.
+
+6. **Lazy-module runtime validation (PR #6 / issue #4).**
    - Test Academy, Operations, Auth, Profile, Mission Modules, Internet Intelligence and Audit Feed in a real browser, including loading/error recovery and narrow mobile layouts.
    - Do not close issue #4 based only on build and chunk-size CI.
 
-6. **Cyber-range and continuity architecture (PR #2 and PR #1).**
+7. **Cyber-range and continuity architecture (PR #2 and PR #1).**
    - Review Compose isolation, capability dropping, no-new-privileges, resource limits, pinned images and regression coverage.
    - Treat the continuity control plane as a foundation only. Review checkpoint/handoff behavior, retries, provider contracts, authentication, idempotency, auditability and failure recovery. No deployment is authorized.
 
@@ -91,3 +97,13 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - Update status and handoff after meaningful changes with exact commit hashes, CI links, test results and blockers.
 - Never merge, deploy, publish, enable paid services, change permissions/secrets, or perform destructive actions without explicit owner approval.
 - Never describe disposable CI tests as hosted Supabase verification.
+
+
+## Latest execution checkpoint — 2026-12-01
+
+- PR #7: exact lockfile v3 committed; CI and GitHub Pages workflows use `npm ci`; README clean install uses `npm ci`; clean install/audit/typecheck/build/Compose passed. Latest PR CI passed. `main` remains on Vite 7.2.2 pending review/merge.
+- PR #11: safe provider error codes prevent credential-bearing fetch URLs from being returned; toolbox DNS/RDAP use shared validation; Internet Intelligence and toolbox now disclose provider egress; browser HTTP headers audit disabled and tracked in issue #15.
+- PR #11 latest head: `57058b7acaf77e80a28a16d3a17efa338359d915`; application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and Supabase regression [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed.
+- New issue #15 tracks the SSRF-safe backend design; no browser arbitrary-target request is enabled.
+- Live Supabase `intel-enrichment` remains version 6; PR #11 migration/function are not deployed.
+- No merges, deployments, paid services, secrets, permission changes or destructive actions.
