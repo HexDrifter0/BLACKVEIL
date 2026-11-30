@@ -14,9 +14,9 @@ PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared pr
 - The browser-only HTTP headers audit is disabled and tracked for a scoped SSRF-safe backend in issue #15.
 - The Edge Function rejects unlisted and opaque `null` browser origins; `BLACKVEIL_ALLOWED_ORIGINS` overrides the exact-origin defaults.
 - `threat_intelligence.enrichment_requested` is persisted before provider egress; no provider call occurs if that audit insert fails.
-- Latest PR #11 head: `57058b7acaf77e80a28a16d3a17efa338359d915`.
-- Application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229): passed.
-- Supabase regression CI [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217): passed — Deno type-check, provider errors 2/2, public DNS 2/2, indicator/shared-module 7/7, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Latest PR #11 head: `3c84763ede4b99aa8b44273974b08917a774ee84`.
+- Application CI [46540887321](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887321): passed.
+- Supabase regression CI [46540887462](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887462): passed — Deno type-check, provider errors 2/2, public DNS 2/2, indicator/shared-module 7/7, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Additional verified work — 2026-11-30
@@ -62,7 +62,7 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 2. **Review provider privacy/rate-limit work and release boundary (PR #11 / issue #9).**
    - Canonical privacy policy lives in Supabase `_shared`; Internet Intelligence DNS/RDAP/CT, IOC RDAP and toolbox DNS/RDAP use shared validation. Provider errors are redacted; public egress destinations are disclosed; the browser HTTP headers audit remains disabled.
    - Exact-origin CORS and pre-egress audit persistence are implemented on PR #11.
-   - Latest application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and regression CI [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed; provider-error tests 2/2, public DNS 2/2, indicators 7/7, CORS 4/4 and disposable PostgreSQL 16 quota tests passed.
+   - Latest application CI [46540887321](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887321) and regression CI [46540887462](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887462) passed; provider-error tests 2/2, public DNS 2/2, indicators 7/7, CORS 4/4 and disposable PostgreSQL 16 quota tests passed.
    - The live Supabase project is active but `intel-enrichment` is still deployed at version 6. The hosted migration list does not include the atomic migration; live code still has the old count-then-insert check and ignores audit insert errors.
    - Do not apply migration or deploy function without explicit owner approval. After approval, release in order: apply migration, deploy matching Edge Function, verify version/migration history, then test authenticated quota/privacy/audit behavior.
 
@@ -103,7 +103,8 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 
 - PR #7: exact lockfile v3 committed; CI and GitHub Pages workflows use `npm ci`; README clean install uses `npm ci`; clean install/audit/typecheck/build/Compose passed. Latest PR CI passed. `main` remains on Vite 7.2.2 pending review/merge.
 - PR #11: safe provider error codes prevent credential-bearing fetch URLs from being returned; toolbox DNS/RDAP use shared validation; Internet Intelligence and toolbox now disclose provider egress; browser HTTP headers audit disabled and tracked in issue #15.
-- PR #11 latest head: `57058b7acaf77e80a28a16d3a17efa338359d915`; application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and Supabase regression [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed.
+- PR #11 latest head: `3c84763ede4b99aa8b44273974b08917a774ee84`; application CI [46540887321](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887321) and Supabase regression [46540887462](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540887462) passed.
 - New issue #15 tracks the SSRF-safe backend design; no browser arbitrary-target request is enabled.
 - Live Supabase `intel-enrichment` remains version 6; PR #11 migration/function are not deployed.
+- GitHub branch metadata confirms `main` is unprotected (`protected: false`, `protection.enabled: false`, required status-check enforcement off); the dedicated protection endpoint returned 403 to this integration. No rules were changed.
 - No merges, deployments, paid services, secrets, permission changes or destructive actions.
