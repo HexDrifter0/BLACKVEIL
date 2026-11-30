@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { classifyIndicator, isPublicIndicator } from "./indicator.ts";
 import { buildCorsHeaders, isAllowedOrigin } from "./cors.ts";
+import { safeProviderErrorCode } from "./provider-errors.ts";
 
 const configuredOrigins = Deno.env.get("BLACKVEIL_ALLOWED_ORIGINS");
 
@@ -120,8 +121,13 @@ Deno.serve(async (req: Request) => {
       results[name] = { status: "not_configured", required_secrets: keyNames };
       return;
     }
-    try { results[name] = { status: "ok", data: await operation() }; }
-    catch (error) { results[name] = { status: "error", message: error instanceof Error ? error.message : "provider_error" }; }
+    try {
+      results[name] = { status: "ok", data: await operation() };
+    } catch (error) {
+      const safeError = safeProviderErrorCode(error);
+      console.error(`intel-enrichment provider ${name} failed`, safeError);
+      results[name] = { status: "error", message: safeError };
+    }
   };
 
   if (kind === "ip") {
