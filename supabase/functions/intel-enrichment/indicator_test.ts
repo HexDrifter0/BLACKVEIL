@@ -50,6 +50,13 @@ Deno.test("allows globally routable IPv4", () => {
   }
 });
 
+Deno.test("rejects ambiguous non-canonical IPv4 notation", () => {
+  for (const address of ["0177.0.0.1", "001.002.003.004", "000.0.0.0"]) {
+    assert(classifyIndicator(address) === null, `${address} must not be interpreted as canonical IPv4`);
+    assert(getPublicRdapUrl(address) === null, `${address} must not produce an RDAP URL`);
+  }
+});
+
 Deno.test("rejects local and special-use domain suffixes", () => {
   const blocked = [
     "printer.local",
