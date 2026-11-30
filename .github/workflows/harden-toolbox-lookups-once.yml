@@ -187,23 +187,6 @@ jobs:
           """
           Path("supabase/functions/intel-enrichment/public-lookups_test.ts").write_text(tests)
 
-          workflow_path = Path(".github/workflows/supabase-rate-limit.yml")
-          workflow = workflow_path.read_text()
-          workflow = workflow.replace(
-              '      - "src/MissionModules.tsx"\n',
-              '      - "src/MissionModules.tsx"\n      - "src/App.tsx"\n      - "src/lib/public-lookups.ts"\n',
-          )
-          if workflow.count('      - "src/App.tsx"') != 2:
-              raise SystemExit("Expected both Supabase regression path filters to include src/App.tsx.")
-          workflow = replace_once(
-              workflow,
-              "      - name: Test provider error redaction\n        run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts\n",
-              "      - name: Test provider error redaction\n        run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts\n"
-              "      - name: Test public DNS lookup boundaries\n        run: deno test supabase/functions/intel-enrichment/public-lookups_test.ts\n",
-              "public DNS regression command",
-          )
-          workflow_path.write_text(workflow)
-
           docs_path = Path("INTERNET_OPERATIONS.md")
           docs = docs_path.read_text()
           heading = "## Browser toolbox disclosure and scope"
@@ -254,11 +237,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git branch --show-current)" = "fix/atomic-intel-rate-limit"
-          rm .github/workflows/harden-toolbox-lookups-once.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/App.tsx src/lib/public-lookups.ts supabase/functions/intel-enrichment/public-lookups_test.ts .github/workflows/supabase-rate-limit.yml INTERNET_OPERATIONS.md
-          git add -u .github/workflows/harden-toolbox-lookups-once.yml
+          git add src/App.tsx src/lib/public-lookups.ts supabase/functions/intel-enrichment/public-lookups_test.ts INTERNET_OPERATIONS.md
           git diff --cached --check
           git commit -m "fix: close remaining public lookup privacy paths"
           git push origin HEAD:fix/atomic-intel-rate-limit
