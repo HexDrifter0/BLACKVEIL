@@ -1,6 +1,6 @@
 # BLACKVEIL — Continuity Status
 
-Last verified: 2026-11-30
+Last verified: 2026-12-01
 Default branch: `main` — `c6452e6f3bee4af39ea4ab2d07338c5306abe63e`
 
 ## Current repository state
@@ -12,9 +12,9 @@ All active changes remain in feature branches and draft PRs. No PR has been merg
 | Continuity control-plane foundation | `feat/autonomous-continuity-control-plane` / PR #1 | Draft foundation and durable status/handoff docs; CI previously passed: [46082461013](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46082461013) | Review runtime, tests, provider contracts, idempotency and failure recovery; no deployment |
 | Local cyber-range boundary guard | `quality/lab-network-boundary-guard` / PR #2 | Resource, privilege and restart guard CI passed: [46322767643](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322767643) | Local Docker runtime smoke test unavailable; review remaining sandbox hardening |
 | Lazy workspace modules and bundle budget | `perf/lazy-load-workspace-modules-main` / PR #6 | CI passed: [45721865606](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721865606); initial entry 411.31 kB minified / 120.99 kB gzip; 7/7 lazy chunks | Browser navigation, loading/error recovery and mobile smoke tests |
-| Vite security remediation, audit gate and local bind | `chore/dependency-audit-report` / PR #7 | Vite 7.3.8; fail-closed npm audit gate; loopback-only dev/preview; checkout/setup-node v7. CI [46200038889](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46200038889) passed; artifact reports 0 vulnerabilities across 133 dependencies | Commit exact lockfile artifact `15073050403` (expires 2026-12-02 23:30 UTC) and switch to `npm ci`; update README install instructions |
+| Vite security remediation, audit gate, local bind and reproducible install | `chore/dependency-audit-report` / PR #7 | Vite 7.3.8; fail-closed npm audit gate; loopback-only dev/preview; checkout/setup-node v7; lockfile v3 committed; clean `npm ci`, audit, typecheck, build and Compose passed in [46539670559](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539670559); latest PR CI [46539848774](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539848774) passed | `main` still uses Vite 7.2.2 until PR #7 is reviewed and merged |
 | Truthful workspace status labels | `fix/accurate-workspace-status` / PR #8 | CI passed: [45721530951](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721530951) | Browser/UI review |
-| Atomic provider rate limiting and indicator privacy | `fix/atomic-intel-rate-limit` / PR #11 | Exact-origin CORS, pre-egress audit, shared `_shared` indicator policy and IOC RDAP guard; application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222) and regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216) passed; 7/7 indicator tests and 4/4 CORS tests, including `.arpa` reverse-DNS and `.alt` special-use domain rejection | Review SQL/function and release plan; hosted function remains v6; no deployment |
+| Atomic provider rate limiting, indicator privacy and browser egress hardening | `fix/atomic-intel-rate-limit` / PR #11 | Exact-origin CORS, pre-egress audit, shared `_shared` validator across Internet Intelligence/IOC/toolbox, DNS/RDAP guards, safe provider error codes, public-lookup disclosures; browser HTTP headers audit disabled pending a scoped backend; latest app CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and regression CI [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed | Review SQL/function and plan approved release; hosted function remains v6; no deployment; HTTP audit backend tracked in issue #15 |
 | Supabase RLS performance tuning | `perf/supabase-rls-index-advisor-fixes` / PR #14 | Expanded authenticated DML isolation tests; PostgreSQL 16 regression [46322397966](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397966) and application CI [46322397969](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46322397969) passed | Review migration; no hosted application |
 
 PR #10 (Node 24 action update) was closed as superseded because its changes were incorporated into PR #7. Its branch remains available.
@@ -39,11 +39,12 @@ PR #14 adds a migration and disposable PostgreSQL tests for these findings. It h
 
 ## Open issues
 
-- [#3 — Vite security remediation](https://github.com/HexDrifter0/BLACKVEIL/issues/3): PR #7 reports zero vulnerabilities across 133 resolved dependencies. The full `package-lock.json` artifact from [45721774732](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/45721774732) was downloaded and inspected (lockfile v3, Vite 7.3.8) but is not committed. `main` still declares Vite 7.2.2 and has the old dev/preview binding. Keep open until lockfile + `npm ci` are verified.
+- [#3 — Vite security remediation](https://github.com/HexDrifter0/BLACKVEIL/issues/3): PR #7 now contains the exact lockfile v3 and uses `npm ci` in CI/Pages; clean install, audit, typecheck, build and Compose passed. Keep open until PR #7 is reviewed/merged because `main` still declares Vite 7.2.2.
 - [#4 — Bundle size and lazy modules](https://github.com/HexDrifter0/BLACKVEIL/issues/4): budget and 7/7 chunk split are verified; browser/mobile smoke tests remain.
-- [#9 — Concurrency-safe provider rate limit](https://github.com/HexDrifter0/BLACKVEIL/issues/9): PR #11 includes atomic quota, audit failure handling and private-indicator blocking across browser and Edge Function paths. Hosted version 6 remains on the old implementation.
+- [#9 — Concurrency-safe provider rate limit](https://github.com/HexDrifter0/BLACKVEIL/issues/9): PR #11 includes atomic quota, pre-egress audit, exact-origin CORS, shared indicator guards, safe provider error codes and toolbox DNS/RDAP privacy. Hosted version 6 remains on the old implementation.
 - [#12 — Protect main and require verified CI](https://github.com/HexDrifter0/BLACKVEIL/issues/12): GitHub reports `main` unprotected, with protection disabled and no required status checks. No settings were changed.
 - [#13 — Supabase RLS/index advisor findings](https://github.com/HexDrifter0/BLACKVEIL/issues/13): addressed in draft PR #14; disposable PostgreSQL regression passed.
+- [#15 — Safe HTTP headers audit backend](https://github.com/HexDrifter0/BLACKVEIL/issues/15): browser-only arbitrary URL fetch is disabled; implement only behind a scoped backend with DNS pinning, redirect validation and explicit authorization.
 
 ## Latest execution — 2026-11-30
 
@@ -103,3 +104,29 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - No production database, secrets, credentials, billing, repository permissions or protected-branch settings have been changed.
 - Builds verify compilation, not live authentication, provider connectivity, agent pairing or browser-level behavior.
 - Keep the strict zero-cost constraint. Never merge, deploy, publish, modify permissions/secrets, or perform destructive actions without explicit owner approval.
+
+
+## Latest execution — 2026-12-01
+
+### PR #7 — reproducible dependencies
+- Recovered the exact `package-lock.json` from artifact `15073050403`; verified the downloaded file SHA-256 and exact root manifest match before import.
+- Committed lockfile v3 and switched CI, GitHub Pages build and README clean installs to `npm ci`.
+- Clean install, `npm audit --audit-level=high` (0 vulnerabilities across 84 audited packages), typecheck, production build and Docker Compose validation passed: [46539670559](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539670559).
+- Latest PR CI passed: [46539848774](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539848774).
+- PR #7 remains draft/unmerged; `main` still uses Vite 7.2.2.
+
+### PR #11 — provider and toolbox egress
+- Added fixed safe error codes for provider failures so fetch/runtime messages cannot expose credential-bearing Shodan URLs.
+- Added a shared public DNS URL builder for the main toolbox; RDAP uses the shared public-indicator validator.
+- Disclosed public lookup destinations and warned that syntactically public-looking subdomains may still be confidential.
+- Disabled the browser-only HTTP headers audit and tracked a scoped SSRF-safe backend in issue #15.
+- Deno provider-error tests 2/2; public DNS tests 2/2; indicator/shared-module tests 7/7; CORS tests 4/4.
+- Disposable PostgreSQL 16 quota concurrency, per-user isolation, grants and retention tests passed.
+- Latest application CI [46540371229](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371229) and Supabase regression [46540371217](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46540371217) passed.
+- Hosted Supabase remains on Edge Function v6; no migration/deployment.
+
+### Remaining release boundaries
+- PRs remain draft and unmerged.
+- `main` remains unprotected; issue #12 is still owner-action.
+- No production migration, Edge Function deployment, secret/permission change, paid service or billing change was performed.
+- Public-looking subdomains cannot be classified as internal from syntax alone; users must not submit confidential/customer names to public lookup providers.
