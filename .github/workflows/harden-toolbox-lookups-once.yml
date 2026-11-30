@@ -147,7 +147,7 @@ jobs:
               return null;
             }
 
-            return \`https://cloudflare-dns.com/dns-query?name=\${encodeURIComponent(domain)}&type=\${type}\`;
+            return "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(domain) + "&type=" + type;
           }
           """
           Path("src/lib/public-lookups.ts").write_text(helper)
@@ -177,7 +177,7 @@ jobs:
               "127.0.0.1",
               "10.0.0.1",
             ]) {
-              assert(getPublicDnsQueryUrl(value, "A") === null, \`\${value} must not be sent to public DNS\`);
+              assert(getPublicDnsQueryUrl(value, "A") === null, value + " must not be sent to public DNS");
             }
 
             assert(getPublicDnsQueryUrl("example.com", "ANY") === null, "unsupported record types must be rejected");
