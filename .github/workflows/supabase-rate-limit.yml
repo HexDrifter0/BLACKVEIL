@@ -7,6 +7,9 @@ on:
       - "supabase/**"
       - "src/lib/indicator.ts"
       - "src/MissionModules.tsx"
+      - "src/App.tsx"
+      - "src/lib/public-lookups.ts"
+      - "INTERNET_OPERATIONS.md"
       - "deno.json"
       - "scripts/test-intel-rate-limit.sh"
       - ".github/workflows/supabase-rate-limit.yml"
@@ -16,6 +19,9 @@ on:
       - "supabase/**"
       - "src/lib/indicator.ts"
       - "src/MissionModules.tsx"
+      - "src/App.tsx"
+      - "src/lib/public-lookups.ts"
+      - "INTERNET_OPERATIONS.md"
       - "deno.json"
       - "scripts/test-intel-rate-limit.sh"
       - ".github/workflows/supabase-rate-limit.yml"
@@ -55,6 +61,8 @@ jobs:
         run: deno check supabase/functions/intel-enrichment/index.ts
       - name: Test provider error redaction
         run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts
+      - name: Test public DNS lookup boundaries
+        run: deno test supabase/functions/intel-enrichment/public-lookups_test.ts
       - name: Test indicator privacy and CORS boundaries
         run: |
           deno test supabase/functions/intel-enrichment/indicator_test.ts
