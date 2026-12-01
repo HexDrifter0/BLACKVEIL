@@ -187,3 +187,13 @@ The UI audit rows are an application activity trail using the authenticated user
 - Hosted intel-enrichment remains version 6 with the older count-then-insert quota, wildcard CORS, unbounded JSON parsing and unchecked audit persistence. None of the branch fixes are live.
 - No hosted migration, Edge Function deployment, secret or permission change was performed.
 - PR #11 remains draft and unmerged. main remains on Vite 7.2.2 until PR #7 is reviewed/merged; issue #12 branch protection still requires owner approval.
+
+
+## Final provider egress allow-list — 2026-12-01 (PR #11 head 5a59307)
+
+- Server-side provider requests are restricted to exact HTTPS origins: api.shodan.io, api.platform.censys.io, api.abuseipdb.com and www.virustotal.com.
+- requestProviderJson rejects malformed/non-HTTPS/unapproved URLs before network access and uses redirect=error to block provider-controlled redirect destinations.
+- Provider response tests now 8/8, including origin allow-list and redirect checks.
+- Final application CI [46544823438](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544823438) and Supabase regression [46544823397](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544823397) passed on head 5a5930721332ad028e22697d20bd7a6f0f5d2d19.
+- One intermediate run caught a missing safe error-code mapping for blocked origins; the mapping was fixed and the final run passed.
+- No production migration/deployment. Live Supabase remains on Edge Function version 6.
