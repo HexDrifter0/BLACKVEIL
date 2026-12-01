@@ -1,0 +1,65 @@
+name: Supabase local stack integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "scripts/test-supabase-stack.sh"
+      - ".github/workflows/supabase-local-stack.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "scripts/test-supabase-stack.sh"
+      - ".github/workflows/supabase-local-stack.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-local-stack-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start isolated local Supabase stack
+        run: |
+          if ! supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Local Supabase failed to start. Diagnostic logs will be uploaded."
+            exit 1
+          fi
+
+      - name: Export local connection details
+        run: supabase status -o env > "$RUNNER_TEMP/blackveil-supabase.env"
+
+      - name: Run Auth, RLS, RPC and Edge Function integration tests
+        env:
+          SUPABASE_ENV_FILE: ${{ runner.temp }}/blackveil-supabase.env
+        run: bash scripts/test-supabase-stack.sh
+
+      - name: Stop disposable Supabase stack
+        if: always()
+        run: supabase stop --no-backup > "$RUNNER_TEMP/supabase-stop.log" 2>&1 || true
+
+      - name: Upload redacted local-stack diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackveil-supabase-local-stack-logs
+          path: |
+            ${{ runner.temp }}/supabase-start.log
+            ${{ runner.temp }}/supabase-stop.log
+            ${{ runner.temp }}/blackveil-supabase-functions.log
+          if-no-files-found: ignore
+          retention-days: 7
