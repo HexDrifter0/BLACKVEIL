@@ -12,7 +12,7 @@ function assert(condition: boolean, message: string): void {
 Deno.test("provider JSON reader accepts bounded successful responses", async () => {
   const fetcher: typeof fetch = async () => new Response('{"status":"ok"}');
   const data = await requestProviderJson<{ status: string }>(
-    "https://provider.example/data",
+    "https://api.shodan.io/data",
     {},
     { fetcher, maxBytes: 64 },
   );
@@ -25,7 +25,7 @@ Deno.test("provider JSON reader rejects declared and streamed oversized bodies",
   });
   let declaredRejected = false;
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher: declared, maxBytes: 16 });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher: declared, maxBytes: 16 });
   } catch (error) {
     declaredRejected = error instanceof ProviderResponseTooLargeError;
   }
@@ -40,7 +40,7 @@ Deno.test("provider JSON reader rejects declared and streamed oversized bodies",
   }));
   let streamedRejected = false;
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher: streamed, maxBytes: 24 });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher: streamed, maxBytes: 24 });
   } catch (error) {
     streamedRejected = error instanceof ProviderResponseTooLargeError;
   }
@@ -54,7 +54,7 @@ Deno.test("provider JSON reader checks HTTP status without parsing error bodies"
   }), { status: 503 });
   let code = "";
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher });
   } catch (error) {
     code = safeProviderErrorCode(error);
   }
@@ -66,14 +66,14 @@ Deno.test("provider JSON reader rejects invalid JSON and redacts network failure
   const malformed: typeof fetch = async () => new Response("{");
   let invalidJson = false;
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher: malformed });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher: malformed });
   } catch (error) {
     invalidJson = error instanceof ProviderResponseInvalidJsonError
       && safeProviderErrorCode(error) === "provider_invalid_json";
   }
   assert(invalidJson, "invalid provider JSON should produce a safe code");
 
-  const secretUrl = "https://provider.example/data?key=do-not-leak";
+  const secretUrl = "https://api.shodan.io/data?key=do-not-leak";
   const failed: typeof fetch = async () => { throw new TypeError("fetch failed for " + secretUrl); };
   let safeCode = "";
   try {
@@ -90,7 +90,7 @@ Deno.test("provider JSON reader aborts requests after its configured timeout", a
   });
   let code = "";
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher: stalled, timeoutMs: 5 });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher: stalled, timeoutMs: 5 });
   } catch (error) {
     code = safeProviderErrorCode(error);
   }
@@ -107,10 +107,45 @@ Deno.test("declared oversized provider responses are cancelled before body parsi
   });
   let rejected = false;
   try {
-    await requestProviderJson("https://provider.example/data", {}, { fetcher, maxBytes: 32 });
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher, maxBytes: 32 });
   } catch (error) {
     rejected = error instanceof ProviderResponseTooLargeError;
   }
   assert(rejected, "declared oversized response should be rejected");
   assert(cancelled, "declared oversized response body should be cancelled before parsing");
+});
+
+
+Deno.test("provider request helper rejects unapproved or non-HTTPS origins before egress", async () => {
+  let called = false;
+  const fetcher: typeof fetch = async () => {
+    called = true;
+    return new Response('{"ok":true}');
+  };
+  for (const url of ["https://attacker.example/data", "http://api.shodan.io/data", "not-a-url"]) {
+    let code = "";
+    try {
+      await requestProviderJson(url, {}, { fetcher });
+    } catch (error) {
+      code = safeProviderErrorCode(error);
+    }
+    assert(code === "provider_origin_not_allowed", "unapproved origins must be blocked with a safe code");
+  }
+  assert(!called, "unapproved URLs must be rejected before fetch");
+});
+
+Deno.test("provider requests reject redirects instead of following them", async () => {
+  let redirectMode: RequestRedirect | undefined;
+  const fetcher: typeof fetch = async (_input, init) => {
+    redirectMode = init?.redirect;
+    return new Response("redirect blocked", { status: 302 });
+  };
+  let code = "";
+  try {
+    await requestProviderJson("https://api.shodan.io/data", {}, { fetcher });
+  } catch (error) {
+    code = safeProviderErrorCode(error);
+  }
+  assert(redirectMode === "error", "provider requests must not follow redirects");
+  assert(code === "provider_http_302", "redirect responses should be treated as non-success HTTP responses");
 });
