@@ -48,6 +48,36 @@ jobs:
           SUPABASE_ENV_FILE: ${{ runner.temp }}/blackveil-supabase.env
         run: bash scripts/test-supabase-stack.sh
 
+      - name: Redact ephemeral local JWTs from diagnostics
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/blackveil-supabase.env" ]]; then
+            source "$RUNNER_TEMP/blackveil-supabase.env"
+            export ANON_KEY SERVICE_ROLE_KEY
+            echo "::add-mask::$ANON_KEY"
+            echo "::add-mask::$SERVICE_ROLE_KEY"
+            python - <<'PY'
+          import os
+          from pathlib import Path
+
+          paths = [
+              Path(os.environ["RUNNER_TEMP"]) / "supabase-start.log",
+              Path(os.environ["RUNNER_TEMP"]) / "supabase-stop.log",
+              Path(os.environ["RUNNER_TEMP"]) / "blackveil-supabase-functions.log",
+          ]
+          secrets = [os.environ.get("ANON_KEY", ""), os.environ.get("SERVICE_ROLE_KEY", "")]
+          for path in paths:
+              if not path.exists():
+                  continue
+              content = path.read_text(errors="replace")
+              for secret in secrets:
+                  if secret:
+                      content = content.replace(secret, "[REDACTED_LOCAL_JWT]")
+              path.write_text(content)
+          PY
+          fi
+
       - name: Stop disposable Supabase stack
         if: always()
         run: supabase stop --no-backup > "$RUNNER_TEMP/supabase-stop.log" 2>&1 || true
