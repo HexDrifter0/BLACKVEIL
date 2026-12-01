@@ -101,7 +101,7 @@ function ThreatIntel({user}:{user:User|null}){
    setDetails('Querying public RDAP…')
    const d=await fetchPublicJson<any>(endpoint,{headers:{Accept:'application/rdap+json, application/json'}})
    const lines=['Object: '+(d.name||d.handle||item.value),'Handle: '+(d.handle||'not supplied'),'Country: '+(d.country||'not supplied'),'Network: '+(d.startAddress||'not supplied')+' – '+(d.endAddress||'not supplied'),'Type: '+(d.type||'not supplied'),'Status: '+((d.status||[]).join(', ')||'not supplied')]
-   const summary=lines.join('\\n')
+   const summary=lines.join('\n')
    let completionAudited=true
    if(item.storage==='cloud'){
     const client=supabase
@@ -118,7 +118,7 @@ function ThreatIntel({user}:{user:User|null}){
     completionAudited=result.completionAudited
    }
    persist(items.map(x=>x.id===item.id?{...x,enrichment:summary}:x))
-   setDetails(completionAudited?summary:summary+'\\n\\nWarning: enrichment was saved, but its completion audit event could not be recorded.')
+   setDetails(completionAudited?summary:summary+'\n\nWarning: enrichment was saved, but its completion audit event could not be recorded.')
   }catch(e){setDetails('Enrichment failed: '+formatPublicLookupError(e))}
   finally{setBusy(false)}
  }
