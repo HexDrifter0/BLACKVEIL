@@ -30,6 +30,7 @@ function ThreatIntel({user}:{user:User|null}){
    }catch{if(alive)setItems([])}
    return
   }
+  setItems(current=>current.filter(item=>item.storage!=='cloud'))
   const {data,error}=await supabase.from('threat_indicators').select('id,value,indicator_type,enrichment,created_at').order('created_at',{ascending:false})
   if(!alive)return
   if(error){setNotice('Cloud IOC load failed: '+error.message);return}
