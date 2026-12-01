@@ -14,7 +14,7 @@ import MissionModules from './MissionModules'
 import InternetRecon from './InternetRecon'
 import AuditFeed from './AuditFeed'
 import { getSupabaseClient } from './lib/supabase'
-import { getPublicDnsQueryUrl } from './lib/public-lookups'
+import { fetchPublicJson, formatPublicLookupError, getPublicDnsQueryUrl } from './lib/public-lookups'
 import { getPublicRdapUrl } from './lib/indicator'
 import './styles.css'
 
@@ -144,23 +144,17 @@ function ToolModal({ name, onClose }: { name: string; onClose: () => void }) {
         const recordType = requestedType.toUpperCase()
         const queryUrl = getPublicDnsQueryUrl(domain, recordType)
         if (!queryUrl) throw new Error('Introduce un dominio DNS público y un tipo A, AAAA, MX, TXT, NS o CNAME. Los nombres locales, reservados e IP privadas se bloquean.')
-        const response = await fetch(queryUrl, { headers: { accept: 'application/dns-json' } })
-        if (!response.ok) throw new Error('DNS-over-HTTPS HTTP ' + response.status)
-        const data = await response.json()
+        const data = await fetchPublicJson<any>(queryUrl, { headers: { accept: 'application/dns-json' } })
         setResult('Query: ' + domain + ' ' + recordType + '\nStatus: ' + (data.Status === 0 ? 'NOERROR' : 'DNS status ' + data.Status) + '\n\n' + ((data.Answer || []).map((a:any) => a.name + '  TTL=' + a.TTL + '  ' + a.data).join('\n') || 'No answers returned.'))
       } else if (name === 'RDAP lookup') {
         const value = input.trim()
         const lookupUrl = getPublicRdapUrl(value)
         if (!lookupUrl) throw new Error('Introduce una IPv4 pública o un dominio público. Las direcciones privadas, reservadas y los nombres locales se bloquean.')
-        const response = await fetch(lookupUrl, { headers: { accept: 'application/rdap+json, application/json' } })
-        if (!response.ok) throw new Error('RDAP HTTP ' + response.status)
-        const data = await response.json()
+        const data = await fetchPublicJson<any>(lookupUrl, { headers: { accept: 'application/rdap+json, application/json' } })
         setResult(['Object: ' + (data.name || data.handle || value), 'Handle: ' + (data.handle || 'not supplied'), 'Country: ' + (data.country || 'not supplied'), 'Type: ' + (data.type || 'not supplied'), 'Status: ' + ((data.status || []).join(', ') || 'not supplied'), 'Events: ' + ((data.events || []).map((e:any) => e.eventAction + ': ' + e.eventDate).join(' | ') || 'not supplied'), 'Nameservers: ' + ((data.nameservers || []).map((n:any) => n.ldhName).join(', ') || 'not supplied')].join('\n'))
       } else if (name === 'CVE search') {
         if (input.trim().length < 2) throw new Error('Introduce al menos dos caracteres para buscar.')
-        const response = await fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=' + encodeURIComponent(input.trim()) + '&resultsPerPage=10')
-        if (!response.ok) throw new Error('NVD API HTTP ' + response.status + '. Puede existir un límite temporal de consultas.')
-        const data = await response.json()
+        const data = await fetchPublicJson<any>('https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=' + encodeURIComponent(input.trim()) + '&resultsPerPage=10', { headers: { accept: 'application/json' } })
         const entries = data.vulnerabilities || []
         setResult('Results: ' + (data.totalResults ?? entries.length) + '\n\n' + (entries.map((entry:any) => { const c=entry.cve; const desc=c.descriptions?.find((d:any)=>d.lang==='en')?.value || 'No English description'; const score=c.metrics?.cvssMetricV31?.[0]?.cvssData?.baseScore ?? c.metrics?.cvssMetricV30?.[0]?.cvssData?.baseScore ?? c.metrics?.cvssMetricV2?.[0]?.cvssData?.baseScore ?? 'N/A'; return c.id + ' | CVSS ' + score + '\n' + desc.slice(0,360) }).join('\n\n') || 'No matching CVEs found.'))
       } else if (name === 'Log analyzer') {
@@ -199,7 +193,7 @@ function ToolModal({ name, onClose }: { name: string; onClose: () => void }) {
         const matches = [...text.matchAll(new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : regex.flags+'g'))]
         setResult(`Matches: ${matches.length}\n\n${matches.slice(0,100).map((m,i) => `${i+1}. ${m[0]} (index ${m.index})`).join('\n') || 'No matches.'}`)
       }
-    } catch (e) { setResult(e instanceof Error ? e.message : 'Error inesperado.') }
+    } catch (e) { setResult(formatPublicLookupError(e)) }
     finally { setBusy(false) }
   }
   const ready = ['Network mapper','DNS resolver','RDAP lookup','CVE search','Hash laboratory','IOC extractor','Log analyzer','Base64 workbench','JWT inspector','Password auditor','URL inspector','Regex workbench'].includes(name)
