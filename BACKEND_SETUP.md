@@ -74,6 +74,10 @@ Never add these keys to GitHub Pages, Vite environment variables, this repositor
 
 Nmap/Nuclei/ZAP are not running from GitHub Pages. They require a separate hardened worker, target allowlisting, server-side authorization checks, DNS/SSRF controls, resource limits and a deployment target. Do not treat an engagement checkbox or a database record as proof that a scanner has been deployed.
 
+## Local full-stack verification
+
+A disposable Supabase stack is configured in `supabase/config.toml`. It exercises Auth JWT issuance, PostgREST RLS, the service-role-only quota RPC and the JWT-verified `intel-enrichment` Edge Function without touching the hosted project. See [`supabase/LOCAL_TESTING.md`](./supabase/LOCAL_TESTING.md) for local commands and test boundaries. GitHub Actions runs the same integration suite with a pinned Supabase CLI.
+
 ## Verification
 
 The existing core migrations were previously reported as applied to the BLACKVEIL Supabase project. The new atomic rate-limit migration in this branch has not been applied to any hosted database. Its SQL behavior is exercised by the disposable PostgreSQL CI workflow; production deployment remains a separate, owner-approved operation. GitHub Actions typecheck/build must also pass after each code change. OAuth providers, email delivery, the public Pages UI and any remote scanner still require end-to-end deployment testing.
