@@ -132,3 +132,31 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - No production migration, Edge Function deployment, secret/permission change, paid service or billing change was performed.
 - Public-looking subdomains cannot be classified as internal from syntax alone; users must not submit confidential/customer names to public lookup providers.
 - GitHub branch metadata confirms `main` has `protected: false` and protection `enabled: false`; required status-check enforcement is off. The dedicated protection endpoint returned 403 to this integration, so no rules were inspected or changed.
+
+
+## Follow-up execution — 2026-12-01 (PR #11 head e365120)
+
+### PR #11 — cloud IOC audit and public lookup resource limits
+- Added src/lib/audited-mutation.ts with request-before-mutation, failure-event attempt and explicit completion-audit result.
+- Applied the helper to cloud IOC ingestion, single delete, delete-all and RDAP enrichment updates. Request-audit failure blocks the mutation; completion-audit failure is shown to the user.
+- Cloud deletion now requires an active session. Sign-out/account changes remove stale cloud IOC rows from component state and restore only local browser entries.
+- Added shared fetchPublicJson: 10-second timeout, 512 KiB default streamed response cap, 1 MiB Certificate Transparency cap, early Content-Length rejection, streaming enforcement, cancellation and safe error codes.
+- Replaced direct browser provider fetches in the Toolbox, Internet Intelligence and Threat Intelligence IOC workspace. Updated INTERNET_OPERATIONS.md.
+- Deno regression: audited mutation 4/4; public lookup 6/6; provider errors 2/2; request bodies 4/4; indicators/shared policy 8/8; CORS 4/4. PostgreSQL 16 quota/concurrency/isolation/grants/retention tests passed.
+- Application CI [46543572234](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46543572234) passed typecheck, build and Compose validation.
+- Supabase regression [46543572108](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46543572108) passed.
+- Latest branch head: e365120ce80c614054504f5a6a16faa0447bb1a2.
+
+### Live Supabase recheck
+- Project robmzfodqbijekqxrhyd: ACTIVE_HEALTHY, PostgreSQL 17.12.0.000, Frankfurt region.
+- Hosted migrations still stop at 20261125023221; atomic migration 20261127010000 is absent.
+- intel-enrichment remains version 6 with wildcard CORS, count-then-insert quota, unbounded JSON parsing and unchecked completion-audit insertion. The branch fixes are not live.
+- Supabase issue scan still reports two RLS init-plan warnings, three multiple-permissive-profile-policy warnings, one unindexed FK and four unused indexes. PR #14 addresses the first three categories; it remains unapplied. No security findings were returned by the completed security checks.
+- No hosted migration, Edge Function deployment or other production mutation was performed.
+
+### Dependency and governance state
+- PR #7 has the exact lockfile v3 committed and uses npm ci; clean install, audit (0 vulnerabilities across 84 audited packages), typecheck, build and Compose passed in [46539670559](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46539670559). PR #7 remains draft; main still uses Vite 7.2.2.
+- main remains unprotected. Issue #12 still requires owner-approved repository settings.
+- No merge, deployment, paid service, secret/permission change, billing change or destructive action occurred.
+
+The UI audit rows are an application activity trail using the authenticated user's append-only insert policy; they are not tamper-proof forensic evidence. Keep high-impact authorization/audit checks server-side.
