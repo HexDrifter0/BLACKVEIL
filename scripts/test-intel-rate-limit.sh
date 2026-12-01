@@ -48,8 +48,8 @@ trap 'rm -rf "$tmp_dir"' EXIT
 user_id="11111111-1111-4111-8111-111111111111"
 pids=()
 for i in 1 2 3 4 5 6; do
-  psql -X -A -t -v ON_ERROR_STOP=1 \
-    -c "select public.consume_intel_request('$user_id', 5, 60);" \
+  psql -X -A -t -q -v ON_ERROR_STOP=1 \
+    -c "set role service_role; select public.consume_intel_request('$user_id', 5, 60); reset role;" \
     > "$tmp_dir/$i" &
   pids+=("$!")
 done
