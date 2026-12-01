@@ -17,7 +17,7 @@ PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared pr
 - `threat_intelligence.enrichment_requested` is persisted before provider egress; no provider call occurs if that audit insert fails.
 - Latest PR #11 head: `055843d608fc693416b84d5ca78396b44b377b46`.
 - Application CI [46541627464](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541627464): passed.
-- Supabase regression CI [46541627393](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541627393): passed — Deno type-check, provider errors 2/2, public DNS 2/2, indicator/shared-module 7/7, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
+- Supabase regression CI [46541627393](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541627393): passed — Deno type-check, request bodies 4/4, provider errors 2/2, public DNS 2/2, indicator/shared-module 8/8, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
 ## Additional verified work — 2026-11-30
