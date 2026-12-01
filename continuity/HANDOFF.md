@@ -162,3 +162,13 @@ No merges, deployments, hosted migrations, paid services, billing changes, secre
 - main remains unprotected; issue #12 requires owner action.
 - HTTP headers audit remains disabled pending the scoped SSRF-safe backend in issue #15.
 - No merges, deployments, paid services, billing changes, secrets/permission changes or destructive actions.
+
+
+## Final provider-egress checkpoint — 2026-12-01 (head 5a59307)
+
+- Edge Function provider egress is now limited to four exact HTTPS origins (Shodan, Censys, AbuseIPDB, VirusTotal); malformed/unapproved URLs are rejected before fetch and redirects are disabled.
+- Provider response handling: 9s timeout, 512 KiB body cap, streamed enforcement, early Content-Length check, non-success/oversized body cancellation, fixed safe error codes.
+- Provider-response tests 8/8; all other Deno suites and PostgreSQL 16 quota/security tests passed.
+- Final application CI [46544823438](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544823438) and Supabase regression [46544823397](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544823397) passed on 5a5930721332ad028e22697d20bd7a6f0f5d2d19.
+- Intermediate test exposed a missing safe-code mapping for blocked origins; fixed and rerun successfully.
+- Hosted Supabase remains on Edge Function version 6; the atomic migration and new Edge Function are not deployed. No production changes.
