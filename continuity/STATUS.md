@@ -160,3 +160,30 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - No merge, deployment, paid service, secret/permission change, billing change or destructive action occurred.
 
 The UI audit rows are an application activity trail using the authenticated user's append-only insert policy; they are not tamper-proof forensic evidence. Keep high-impact authorization/audit checks server-side.
+
+
+## Follow-up execution — 2026-12-01 (PR #11 head 796912d)
+
+### Provider response handling
+- Added provider-response.ts and routed Shodan, Censys, AbuseIPDB and VirusTotal through it.
+- 9-second per-provider timeout; 512 KiB default response cap; early Content-Length rejection and streamed cap; oversized/non-success bodies are cancelled without parsing.
+- Invalid JSON, oversized bodies, HTTP status and timeouts are reduced to safe codes. INTERNET_OPERATIONS.md now documents both browser and Edge Function response limits.
+- Provider-response Deno tests 6/6 passed.
+
+### Rate-limit RPC least privilege
+- Migration 20261127010000 now revokes all direct table privileges on intel_request_events from PUBLIC, anon, authenticated and service_role. The Edge Function uses only the RPC; service_role has EXECUTE but no direct ledger SELECT/INSERT.
+- Expanded the disposable PostgreSQL test to run concurrent quota consumption under SET ROLE service_role.
+- Tests verify the function is SECURITY DEFINER, owned by a superuser, has pg_catalog-only search_path, the ledger has RLS enabled, and direct service_role SELECT/INSERT are denied.
+- Deno check and all tests passed; PostgreSQL 16 quota, six-way concurrency, per-user isolation, invalid arguments, RPC grants, direct-table denial and 24-hour retention passed.
+
+### Final CI
+- Application CI [46544381320](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544381320): typecheck, production build and Docker Compose passed.
+- Supabase regression [46544381308](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544381308): Deno check; audited mutation 4/4; bounded provider response 6/6; provider errors 2/2; public lookup 6/6; request body 4/4; indicator/shared policy 8/8; CORS 4/4; PostgreSQL 16 integration passed.
+- Latest PR #11 head: 796912db02fcdc100319e2118b697e38a8f809b2.
+
+### Live Supabase and release boundary
+- Project robmzfodqbijekqxrhyd remains ACTIVE_HEALTHY, PostgreSQL 17.12.0.000, Frankfurt.
+- Hosted migration history still stops at 20261125023221; 20261127010000 is not applied.
+- Hosted intel-enrichment remains version 6 with the older count-then-insert quota, wildcard CORS, unbounded JSON parsing and unchecked audit persistence. None of the branch fixes are live.
+- No hosted migration, Edge Function deployment, secret or permission change was performed.
+- PR #11 remains draft and unmerged. main remains on Vite 7.2.2 until PR #7 is reviewed/merged; issue #12 branch protection still requires owner approval.
