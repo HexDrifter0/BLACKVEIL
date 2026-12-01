@@ -103,7 +103,8 @@ create_user() {
     echo "FAIL: local Auth did not return a user ID and access token for $suffix." >&2
     exit 1
   fi
-  printf '%s\n%s\n' "$token" "$user_id"
+  CREATED_TOKEN="$token"
+  CREATED_USER_ID="$user_id"
 }
 
 # Wait until the JWT-protected function route is answering through the local
