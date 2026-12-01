@@ -138,3 +138,27 @@ Current PR #11 head: e365120ce80c614054504f5a6a16faa0447bb1a2.
 5. PR #6: still needs real browser/mobile navigation and loading/error recovery smoke tests.
 
 No merges, deployments, hosted migrations, paid services, billing changes, secrets/permission changes or destructive actions were performed in this execution.
+
+
+## Latest verified checkpoint — 2026-12-01 (BLACKVEIL PR #11 head 796912d)
+
+### New implementation
+- Server-side provider-response reader for Shodan, Censys, AbuseIPDB and VirusTotal: 9-second timeout, 512 KiB default body cap, early Content-Length and streaming enforcement, cancel oversized/non-success responses, reject invalid JSON and return safe error codes.
+- Atomic rate-limit migration now revokes direct ledger access from PUBLIC, anon, authenticated and service_role. The service role can execute the SECURITY DEFINER RPC but cannot directly query or insert into intel_request_events.
+- PostgreSQL tests run the concurrent quota calls under service_role and verify SECURITY DEFINER, superuser owner, pg_catalog-only search_path, RLS and direct-table denials.
+- Browser public lookups remain bounded at 10 seconds/512 KiB (1 MiB for CT). Cloud IOC ingest/delete/delete-all/RDAP enrichment updates use request-before-mutation audit records; stale cloud IOC state is cleared on sign-out/account switch.
+
+### Final validation
+- Latest head: 796912db02fcdc100319e2118b697e38a8f809b2.
+- Application CI [46544381320](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544381320) passed.
+- Supabase regression [46544381308](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46544381308) passed: Deno type-check; audited mutation 4/4; provider responses 6/6; provider errors 2/2; public lookups 6/6; request bodies 4/4; indicators 8/8; CORS 4/4; PostgreSQL 16 quota/concurrency/isolation/grants/retention/definer/RLS tests.
+- Earlier type-check failures from missing generic provider-response types were fixed by adding explicit provider response types; the final head's Deno check passed.
+
+### Release blockers
+- Supabase project robmzfodqbijekqxrhyd is ACTIVE_HEALTHY, but hosted intel-enrichment remains version 6 and the atomic migration is absent. Do not claim the branch protections are live.
+- PR #11 remains draft/unmerged; no hosted migration or function deployment.
+- PR #7 has exact lockfile v3 and npm ci verified, but main remains on Vite 7.2.2 until review/merge.
+- PR #14 RLS/index migration remains unapplied; live performance warnings remain.
+- main remains unprotected; issue #12 requires owner action.
+- HTTP headers audit remains disabled pending the scoped SSRF-safe backend in issue #15.
+- No merges, deployments, paid services, billing changes, secrets/permission changes or destructive actions.
