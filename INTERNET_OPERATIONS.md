@@ -110,3 +110,6 @@ The authenticated intel-enrichment Edge Function uses a shared bounded provider-
 - Rejects invalid JSON and maps oversized/invalid/timeout/HTTP failures to fixed safe codes; raw provider URLs, credentials and response bodies are not returned in error messages.
 
 This is separate from the 4,096-byte inbound request-body cap. Both limits are branch-only until PR #11 is approved and deployed.
+
+
+The server-side provider helper also enforces an exact HTTPS origin allow-list (api.shodan.io, api.platform.censys.io, api.abuseipdb.com and www.virustotal.com). Requests to other origins are rejected before network access, and redirects are disabled so a provider response cannot redirect the Edge Function to an unapproved destination.
