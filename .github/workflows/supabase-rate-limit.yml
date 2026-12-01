@@ -7,6 +7,8 @@ on:
       - "supabase/**"
       - "src/lib/indicator.ts"
       - "src/MissionModules.tsx"
+      - "src/lib/audited-mutation.ts"
+      - "supabase/functions/intel-enrichment/audited-mutation_test.ts"
       - "src/App.tsx"
       - "src/InternetRecon.tsx"
       - "src/lib/public-lookups.ts"
@@ -61,6 +63,8 @@ jobs:
           deno-version: v2.x
       - name: Check Supabase Edge Function types
         run: deno check supabase/functions/intel-enrichment/index.ts
+      - name: Test audited mutation ordering and failure behavior
+        run: deno test supabase/functions/intel-enrichment/audited-mutation_test.ts
       - name: Test provider error redaction
         run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts
       - name: Test public DNS lookup boundaries
