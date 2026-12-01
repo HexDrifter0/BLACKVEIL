@@ -3,6 +3,9 @@ const SAFE_PROVIDER_HTTP_ERROR = /^Provider HTTP ([1-5][0-9]{2})$/;
 export function safeProviderErrorCode(error: unknown): string {
   if (!(error instanceof Error)) return "provider_error";
 
+  if (error.name === "ProviderResponseTooLargeError") return "provider_response_too_large";
+  if (error.name === "ProviderResponseInvalidJsonError") return "provider_invalid_json";
+
   if (error.name === "TimeoutError" || error.name === "AbortError") {
     return "provider_timeout";
   }
