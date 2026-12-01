@@ -66,9 +66,13 @@ begin
 end;
 $function$;
 
+-- The Edge Function now uses only the SECURITY DEFINER RPC; the service role
+-- does not need direct access to the private request ledger.
+revoke all on table public.intel_request_events from public, anon, authenticated, service_role;
+
 revoke all on function public.consume_intel_request(uuid, integer, integer) from public;
 revoke all on function public.consume_intel_request(uuid, integer, integer) from anon, authenticated;
 grant execute on function public.consume_intel_request(uuid, integer, integer) to service_role;
 
 comment on function public.consume_intel_request(uuid, integer, integer) is
-  'Atomically consumes a per-user provider lookup quota. Service-role only; expires ledger rows after 24 hours.';
+  'Atomically consumes a per-user provider lookup quota. Service-role RPC only; direct ledger access is revoked and rows expire after 24 hours.';
