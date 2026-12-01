@@ -97,3 +97,16 @@ All browser requests to the fixed public DNS, RDAP, Certificate Transparency and
 - Replaces raw fetch/runtime errors with stable codes before displaying them, avoiding accidental echo of provider URLs or query values.
 
 These limits protect the browser from stalled or unexpectedly large public-provider responses. They do not make a public lookup private: the validated domain, IP or search term is still sent to the named provider when the user explicitly runs the lookup.
+
+
+## Edge Function provider response limits
+
+The authenticated intel-enrichment Edge Function uses a shared bounded provider-response reader for Shodan, Censys, AbuseIPDB and VirusTotal:
+
+- 9-second timeout per provider request.
+- 512 KiB maximum response body by default.
+- Rejects an oversized Content-Length before reading and enforces the same limit while streaming.
+- Cancels non-success and oversized response bodies without parsing them.
+- Rejects invalid JSON and maps oversized/invalid/timeout/HTTP failures to fixed safe codes; raw provider URLs, credentials and response bodies are not returned in error messages.
+
+This is separate from the 4,096-byte inbound request-body cap. Both limits are branch-only until PR #11 is approved and deployed.
