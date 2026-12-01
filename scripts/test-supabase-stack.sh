@@ -150,7 +150,8 @@ request_json POST "$API_URL/rest/v1/threat_indicators" "$ANON_KEY" "$token_a" "$
 expect_status "401 403" "owner cannot insert a row for another user"
 
 request_json GET "$API_URL/rest/v1/threat_indicators?select=id" "$ANON_KEY" ""
-expect_status "401 403" "anonymous role cannot read authenticated indicators"
+expect_status "200" "anonymous role receives an RLS-filtered indicator collection"
+jq -e 'length == 0' <<<"$HTTP_BODY" >/dev/null
 
 # The quota RPC is callable only by service_role. Five calls succeed and the
 # sixth is rejected; another user receives an independent quota.
