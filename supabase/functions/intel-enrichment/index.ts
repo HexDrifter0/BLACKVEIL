@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { classifyIndicator, isPublicIndicator } from "./indicator.ts";
 import { buildCorsHeaders, isAllowedOrigin } from "./cors.ts";
 import { safeProviderErrorCode } from "./provider-errors.ts";
+import { readJsonRequestBody, RequestBodyTooLargeError } from "./request-body.ts";
 
 const configuredOrigins = Deno.env.get("BLACKVEIL_ALLOWED_ORIGINS");
 
@@ -57,8 +58,15 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) return reply(req, 401, { error: "invalid_session" });
 
-  let payload: { indicator?: unknown };
-  try { payload = await req.json(); } catch { return reply(req, 400, { error: "invalid_json" }); }
+  let payload: Record<string, unknown>;
+  try {
+    payload = await readJsonRequestBody(req, 4096);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return reply(req, 413, { error: "payload_too_large", max_bytes: 4096 });
+    }
+    return reply(req, 400, { error: "invalid_json" });
+  }
   const indicator = typeof payload.indicator === "string" ? payload.indicator.trim().toLowerCase() : "";
   const kind = classifyIndicator(indicator);
   if (!kind) return reply(req, 400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
