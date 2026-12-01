@@ -39,12 +39,13 @@ function ThreatIntel({user}:{user:User|null}){
   setItems(cloud)
  };void load();return()=>{alive=false}},[supabase,user?.id])
  const persist=(next:IOC[])=>{setItems(next);try{localStorage.setItem(KEY,JSON.stringify(next.filter(x=>x.storage!=='cloud')))}catch{setNotice('Local storage unavailable.')}}
- const runCloudMutation=async <T,>(action:'ingest'|'delete'|'delete_all',metadata:Record<string,string|number>,mutate:()=>Promise<T>)=>{
+ const runCloudMutation=async <T,>(action:'ingest'|'enrich'|'delete'|'delete_all',metadata:Record<string,string|number>,mutate:()=>Promise<T>)=>{
   const client=supabase
   const actor=user
   if(!client||!actor)throw new Error('cloud_session_required')
   const eventTypes={
    ingest:{requested:'threat_indicators.ingest_requested',completed:'threat_indicators.ingested',failed:'threat_indicators.ingest_failed'},
+   enrich:{requested:'threat_indicators.enrich_requested',completed:'threat_indicators.enriched',failed:'threat_indicators.enrich_failed'},
    delete:{requested:'threat_indicators.delete_requested',completed:'threat_indicators.deleted',failed:'threat_indicators.delete_failed'},
    delete_all:{requested:'threat_indicators.delete_all_requested',completed:'threat_indicators.deleted_all',failed:'threat_indicators.delete_all_failed'}
   } as const
@@ -87,7 +88,40 @@ function ThreatIntel({user}:{user:User|null}){
     : 'Cloud ingestion failed: '+(e instanceof Error?e.message:'unknown error'))
   }finally{setBusy(false)}
  }
- const enrich=async(item:IOC)=>{setBusy(true);setDetails('Validating indicator before public RDAP…');try{const endpoint=getPublicRdapUrl(item.value);if(!endpoint){setDetails('No external RDAP request was made. Only public IPv4 addresses and public domains are supported; private, local, reserved and special-use indicators are blocked.');return}setDetails('Querying public RDAP…');const d=await fetchPublicJson<any>(endpoint,{headers:{Accept:'application/rdap+json, application/json'}});const lines=['Object: '+(d.name||d.handle||item.value),'Handle: '+(d.handle||'not supplied'),'Country: '+(d.country||'not supplied'),'Network: '+(d.startAddress||'not supplied')+' – '+(d.endAddress||'not supplied'),'Type: '+(d.type||'not supplied'),'Status: '+((d.status||[]).join(', ')||'not supplied')];setDetails(lines.join('\n'));persist(items.map(x=>x.id===item.id?{...x,enrichment:lines.join('\n')}:x));if(item.storage==='cloud'&&supabase){const {error}=await supabase.from('threat_indicators').update({enrichment:{summary:lines}}).eq('id',item.id);if(error)throw error}}catch(e){setDetails('Enrichment failed: '+formatPublicLookupError(e))}finally{setBusy(false)}}
+ const enrich=async(item:IOC)=>{
+  if(busy)return
+  setBusy(true)
+  setDetails('Validating indicator before public RDAP…')
+  try{
+   const endpoint=getPublicRdapUrl(item.value)
+   if(!endpoint){
+    setDetails('No external RDAP request was made. Only public IPv4 addresses and public domains are supported; private, local, reserved and special-use indicators are blocked.')
+    return
+   }
+   setDetails('Querying public RDAP…')
+   const d=await fetchPublicJson<any>(endpoint,{headers:{Accept:'application/rdap+json, application/json'}})
+   const lines=['Object: '+(d.name||d.handle||item.value),'Handle: '+(d.handle||'not supplied'),'Country: '+(d.country||'not supplied'),'Network: '+(d.startAddress||'not supplied')+' – '+(d.endAddress||'not supplied'),'Type: '+(d.type||'not supplied'),'Status: '+((d.status||[]).join(', ')||'not supplied')]
+   const summary=lines.join('\\n')
+   let completionAudited=true
+   if(item.storage==='cloud'){
+    const client=supabase
+    const actor=user
+    if(!client||!actor){
+     setDetails('Sign in again before saving RDAP enrichment to this cloud indicator.')
+     return
+    }
+    const result=await runCloudMutation('enrich',{indicator_id:item.id,source:'rdap'},async()=>{
+     const {error}=await client.from('threat_indicators').update({enrichment:{summary:lines}}).eq('id',item.id).eq('user_id',actor.id)
+     if(error)throw error
+     return true
+    })
+    completionAudited=result.completionAudited
+   }
+   persist(items.map(x=>x.id===item.id?{...x,enrichment:summary}:x))
+   setDetails(completionAudited?summary:summary+'\\n\\nWarning: enrichment was saved, but its completion audit event could not be recorded.')
+  }catch(e){setDetails('Enrichment failed: '+formatPublicLookupError(e))}
+  finally{setBusy(false)}
+ }
  return <div className="platform-module"><div className="page-heading compact-heading"><div><div className="eyebrow">INTELLIGENCE / IOC WORKSPACE</div><h1>Threat intelligence<span className="heading-dot">.</span></h1><p>Extract, normalize, triage and enrich indicators with traceable public data.</p></div><span className="date-chip"><Activity size={14}/> {items.length} INDICATORS</span></div><div className="ops-grid intel-layout"><section className="panel ops-form"><div className="panel-heading"><div><div className="eyebrow">01 / INGESTION</div><h3>IOC extractor</h3></div><Shield size={18}/></div><textarea className="module-textarea" rows={9} value={raw} onChange={e=>setRaw(e.target.value)} placeholder="Paste threat notes, logs, URLs, IPs, domains or hashes…"/><div className="intel-preview"><b>{found.length} indicators detected</b>{found.slice(0,8).map(v=><span key={v}>{classify(v)} · {v}</span>)}</div><button className="primary-btn run-btn" onClick={add} disabled={busy||found.length===0}><Plus size={15}/> {busy?'Saving…':'Add indicators'}</button>{notice&&<p className="ops-notice">{notice}</p>}<p className="privacy-note"><Lock size={13}/> Extraction is local. Cloud ingestion is audited; RDAP is a public lookup only when requested.</p></section><section className="panel ops-list"><div className="panel-heading"><div><div className="eyebrow">02 / CASE MATERIAL</div><h3>Indicator register</h3></div><button className="text-link" disabled={busy} onClick={async()=>{
  if(busy)return
  const hasCloudItems=items.some(item=>item.storage==='cloud')
