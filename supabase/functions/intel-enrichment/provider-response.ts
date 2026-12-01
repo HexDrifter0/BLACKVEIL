@@ -12,6 +12,25 @@ export class ProviderResponseInvalidJsonError extends Error {
   }
 }
 
+const ALLOWED_PROVIDER_ORIGINS = new Set([
+  "https://api.shodan.io",
+  "https://api.platform.censys.io",
+  "https://api.abuseipdb.com",
+  "https://www.virustotal.com",
+]);
+
+function assertAllowedProviderUrl(value: string): void {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || !ALLOWED_PROVIDER_ORIGINS.has(parsed.origin)) {
+      throw new Error("provider_origin_not_allowed");
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message === "provider_origin_not_allowed") throw error;
+    throw new Error("provider_origin_not_allowed");
+  }
+}
+
 export type ProviderRequestOptions = {
   timeoutMs?: number;
   maxBytes?: number;
@@ -92,6 +111,7 @@ export async function requestProviderJson<T = unknown>(
   init: RequestInit = {},
   options: ProviderRequestOptions = {},
 ): Promise<T> {
+  assertAllowedProviderUrl(url);
   const timeoutMs = options.timeoutMs ?? 9000;
   const maxBytes = options.maxBytes ?? 512 * 1024;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
@@ -102,7 +122,7 @@ export async function requestProviderJson<T = unknown>(
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const fetcher = options.fetcher ?? fetch;
   try {
-    const response = await fetcher(url, { ...init, signal: controller.signal });
+    const response = await fetcher(url, { ...init, redirect: "error", signal: controller.signal });
     return await readBoundedProviderJson<T>(response, maxBytes);
   } catch (error) {
     if (controller.signal.aborted) {
