@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getSupabaseClient } from './lib/supabase'
 import { classifyIndicator, isPublicIndicator } from './lib/indicator'
+import { fetchPublicJson, formatPublicLookupError } from './lib/public-lookups'
 import { Activity, ArrowUpRight, Bug, Database, Globe, LoaderCircle, Search, ShieldCheck, Wifi } from 'lucide-react'
 
 type LookupKind='dns'|'rdap'|'certificates'|'cves'
@@ -60,9 +61,7 @@ export default function InternetRecon(){
     if(value.length<2)throw new Error('Introduce al menos dos caracteres.')
     url='https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch='+encodeURIComponent(value)+'&resultsPerPage=20'
    }
-   const response=await fetch(url,{headers:kind==='dns'?{accept:'application/dns-json'}:{accept:'application/json'}})
-   if(!response.ok)throw new Error('El servicio respondió HTTP '+response.status+'. Puede haber límites o indisponibilidad temporal.')
-   const data=await response.json()
+   const data=await fetchPublicJson<any>(url,{headers:kind==='dns'?{accept:'application/dns-json'}:{accept:'application/json'}},kind==='certificates'?{maxBytes:1_048_576}:{})
    let formatted=''
    if(kind==='dns'){
     const answers=data.Answer||[]
@@ -79,7 +78,7 @@ export default function InternetRecon(){
     formatted='NVD total results: '+(data.totalResults??rows.length)+'\nReturned: '+rows.length+'\n\n'+rows.map((x:any)=>{const c=x.cve;const desc=c.descriptions?.find((d:any)=>d.lang==='en')?.value||'No English description';const metric=c.metrics?.cvssMetricV31?.[0]?.cvssData?.baseScore??c.metrics?.cvssMetricV30?.[0]?.cvssData?.baseScore??c.metrics?.cvssMetricV2?.[0]?.cvssData?.baseScore??'N/A';return c.id+' | CVSS '+metric+'\n'+desc.slice(0,700)}).join('\n\n')||'No matching CVEs found.'
    }
    setResult(formatted);setLast(new Date().toLocaleString())
-  }catch(e){setError(e instanceof Error?e.message:'Unknown lookup error')}finally{setBusy(false)}
+  }catch(e){setError(formatPublicLookupError(e))}finally{setBusy(false)}
  }
  return <div className="platform-module"><div className="page-heading compact-heading"><div><div className="eyebrow">GLOBAL INTERNET / PASSIVE RECONNAISSANCE</div><h1>Internet intelligence<span className="heading-dot">.</span></h1><p>Real-time lookups against public internet datasets. No fabricated scan results.</p></div><span className="date-chip"><Globe size={14}/> PUBLIC SOURCES</span></div>
  <div className="internet-grid"><section className="panel internet-controls"><div className="panel-heading"><div><div className="eyebrow">01 / DATA SOURCE</div><h3>Choose intelligence source</h3></div><Wifi size={18}/></div><div className="internet-source-list">{kinds.map(k=><button key={k.id} className={'internet-source '+(kind===k.id?'selected':'')} onClick={()=>{setKind(k.id);setResult('');setError('')}}><span className="internet-source-icon">{k.id==='dns'?<Activity size={16}/>:k.id==='rdap'?<Database size={16}/>:k.id==='certificates'?<ShieldCheck size={16}/>:<Bug size={16}/>}</span><span><b>{k.label}</b><small>{k.description}</small></span><ArrowUpRight size={14}/></button>)}</div><label className="field-label">DOMAIN / IP / PRODUCT KEYWORD</label><input className="internet-target" value={target} onChange={e=>setTarget(e.target.value)} placeholder={kind==='cves'?'e.g. OpenSSH 9.6':kind==='rdap'?'example.com or 8.8.8.8':'example.com'} onKeyDown={e=>{if(e.key==='Enter')void run()}}/>{kind==='dns'&&<><label className="field-label">DNS RECORD TYPE</label><select className="internet-target" value={record} onChange={e=>setRecord(e.target.value)}>{['A','AAAA','MX','TXT','NS','CNAME','CAA','SOA'].map(x=><option key={x}>{x}</option>)}</select></>}<button className="primary-btn run-btn" onClick={()=>void run()} disabled={busy||!target.trim()}>{busy?<LoaderCircle className="spin-icon" size={15}/>:<Search size={15}/>} {busy?'Querying public source…':'Run internet lookup'}</button>{error&&<div className="auth-error">{error}</div>}<p className="privacy-note"><Globe size={13}/> {kind === 'dns' ? 'The domain and record type are sent to Cloudflare DNS-over-HTTPS.' : kind === 'rdap' ? 'The IP/domain is sent to rdap.org.' : kind === 'certificates' ? 'The domain is sent to crt.sh Certificate Transparency.' : 'Search terms are sent to the public NVD API; do not enter confidential data.'} Private, reserved and local-only indicators are blocked. A public-looking subdomain may still be confidential; do not query internal or customer names.</p></section>
