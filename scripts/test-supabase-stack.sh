@@ -35,15 +35,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The function expects key maps so the same code path is exercised as in the
-# hosted environment. No third-party provider keys are supplied in CI.
-{
-  printf "SUPABASE_PUBLISHABLE_KEYS='{\"default\":\"%s\"}'\n" "$ANON_KEY"
-  printf "SUPABASE_SECRET_KEYS='{\"default\":\"%s\"}'\n" "$SERVICE_ROLE_KEY"
-  printf "BLACKVEIL_ALLOWED_ORIGINS='https://hexdrifter0.github.io,http://localhost:5173,http://127.0.0.1:5173'\n"
-} > "$tmp_dir/functions.env"
-
-supabase functions serve intel-enrichment --env-file "$tmp_dir/functions.env" >"$tmp_dir/functions.log" 2>&1 &
+# The local Edge Runtime injects the Supabase key maps and API URL just as
+# the hosted runtime does. No third-party provider credentials are supplied.
+supabase functions serve intel-enrichment >"$tmp_dir/functions.log" 2>&1 &
 function_pid=$!
 
 HTTP_STATUS=""
