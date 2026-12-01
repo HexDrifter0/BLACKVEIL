@@ -20,7 +20,7 @@ PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared pr
 - Supabase regression CI [46541627393](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46541627393): passed — Deno type-check, request bodies 4/4, provider errors 2/2, public DNS 2/2, indicator/shared-module 8/8, CORS 4/4, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
 
-## Additional verified work — 2026-11-30
+## Additional verified work — 2026-11-30 (historical)
 
 ### PR #14 — Supabase RLS regression
 - Expanded PostgreSQL 16 tests to verify owner-scoped INSERT, UPDATE and DELETE behavior, including rejection of cross-owner inserts and ownership changes.
@@ -38,7 +38,7 @@ PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared pr
 
 Both PRs remain draft and unmerged. No hosted database changes, deployment, paid services or repository settings were changed.
 
-## PR #11 final security pass — 2026-11-30
+## PR #11 earlier security pass — 2026-11-30 (superseded by 2026-12-01)
 
 A deeper review found that the Threat Intelligence IOC register had a separate direct RDAP request. It now uses the same public-indicator policy as Internet Intelligence and the Edge Function.
 
@@ -48,7 +48,7 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - Deno tests verify both paths resolve to the same module and that only public IPv4/domain indicators produce RDAP URLs.
 - The authenticated Edge Function now uses exact-origin CORS allow-listing; wildcard CORS is removed.
 - A `threat_intelligence.enrichment_requested` audit event is persisted before provider egress; if it fails, no external request is made.
-- Latest validated code commit: `529e4e06771331330615f5397191926f29d0ee04`. The latest PR #11 head is `c18f8819f8bf04d21501024e498e94a0e3d7d826` (backend setup documentation); the tested implementation is included in that head.
+- Historical verification at that time used commit `529e4e06771331330615f5397191926f29d0ee04` and PR #11 head `c18f8819f8bf04d21501024e498e94a0e3d7d826` (backend setup documentation). This was superseded by the 2026-12-01 verification recorded below.
 - Application CI [46323395222](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395222): passed.
 - Supabase regression CI [46323395216](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46323395216): passed — Deno check, 7/7 indicator/shared-module tests, 4/4 CORS tests, PostgreSQL 16 quota/concurrency/grants/retention tests.
 - Hosted Supabase remains on Edge Function version 6; migration and function changes are not deployed.
