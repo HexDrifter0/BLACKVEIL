@@ -16,6 +16,10 @@ source "$SUPABASE_ENV_FILE"
 : "${API_URL:=http://127.0.0.1:54321}"
 : "${ANON_KEY:?Supabase CLI did not provide ANON_KEY}"
 : "${SERVICE_ROLE_KEY:?Supabase CLI did not provide SERVICE_ROLE_KEY}"
+if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+  echo "::add-mask::$ANON_KEY"
+  echo "::add-mask::$SERVICE_ROLE_KEY"
+fi
 
 tmp_dir="$(mktemp -d)"
 function_pid=""
@@ -23,6 +27,9 @@ cleanup() {
   if [[ -n "$function_pid" ]]; then
     kill "$function_pid" >/dev/null 2>&1 || true
     wait "$function_pid" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "${RUNNER_TEMP:-}" && -f "$tmp_dir/functions.log" ]]; then
+    cp "$tmp_dir/functions.log" "$RUNNER_TEMP/blackveil-supabase-functions.log"
   fi
   rm -rf "$tmp_dir"
 }
@@ -107,7 +114,7 @@ for attempt in $(seq 1 45); do
     --request POST "$API_URL/functions/v1/intel-enrichment" \
     --header "apikey: $ANON_KEY" --header "Content-Type: application/json" \
     --data '{"indicator":"127.0.0.1"}' 2>/dev/null || true)"
-  if [[ "$code" != "000" ]]; then ready=true; break; fi
+  if [[ "$code" == "401" || "$code" == "405" ]]; then ready=true; break; fi
   sleep 2
 done
 if [[ "$ready" != true ]]; then
@@ -116,14 +123,12 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-user_a=()
-while IFS= read -r line; do user_a+=("$line"); done < <(create_user a)
-user_b=()
-while IFS= read -r line; do user_b+=("$line"); done < <(create_user b)
-token_a="${user_a[0]}"
-id_a="${user_a[1]}"
-token_b="${user_b[0]}"
-id_b="${user_b[1]}"
+create_user a
+token_a="$CREATED_TOKEN"
+id_a="$CREATED_USER_ID"
+create_user b
+token_b="$CREATED_TOKEN"
+id_b="$CREATED_USER_ID"
 
 # Authenticated RLS: owner can insert/read, another user sees no row and cannot
 # forge ownership. Anonymous access is denied.
