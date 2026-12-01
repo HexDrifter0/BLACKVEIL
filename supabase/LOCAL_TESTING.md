@@ -27,7 +27,7 @@ The local Auth configuration disables email confirmation only for this disposabl
 ## What is exercised
 
 1. Supabase Auth creates two users and issues access tokens.
-2. PostgREST enforces owner-scoped RLS for \`threat_indicators\`: owner insert/read succeeds, another user sees no row, forged ownership is rejected, and anonymous reads are denied.
+2. PostgREST enforces owner-scoped RLS for \`threat_indicators\`: owner insert/read succeeds, another user sees no row, forged ownership is rejected, and anonymous reads return no rows under RLS.
 3. The \`consume_intel_request\` RPC is unavailable to an authenticated user and callable by \`service_role\` only.
 4. The RPC accepts five calls, rejects the sixth and keeps separate users' quotas independent.
 5. The rate-limit ledger rejects direct REST access, including direct access by \`service_role\`; the RPC is the only supported path.
