@@ -2,6 +2,17 @@
 
 Read this file and `continuity/STATUS.md`, then verify live GitHub and Supabase state before making changes. No open draft PR is part of `main`.
 
+## Latest execution — 2026-12-02
+
+The complete local Supabase stack test for PR #11 now passes: [workflow 46773725911](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725911). App CI [46773725909](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725909) and the Deno/PostgreSQL regression [46773725931](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725931) also pass on the same head.
+
+The local suite creates two real Auth users/JWTs, tests PostgREST RLS and owner isolation, calls the service_role-only quota RPC (5 accepted, sixth rejected), verifies direct ledger REST denial including service_role, and invokes the JWT-verified Edge Function through local Supabase. It checks CORS, private indicators, malformed/oversized bodies, and request/completion audit events. Provider keys are absent, so no provider egress is configured. The local stack is stopped and diagnostics are redacted.
+
+The first attempt found a test expectation bug: anonymous PostgREST reads are HTTP 200 with an empty array under RLS, not necessarily 401/403. The test now asserts the empty result and passes.
+
+**Next work:** review the new PR #11 diff, then keep the hosted release gated on explicit owner approval. Hosted Supabase remains on Edge Function v6; do not apply the migration or deploy. Continue the separate Vite/lockfile, RLS performance, branch-protection, UI/browser and cyber-range workstreams without merging or changing production settings.
+
+
 ## Latest verified changes — 2026-12-01
 
 PR #11 now has exact-origin CORS, durable pre-egress auditing, and one shared privacy policy for the browser and Edge Function.
