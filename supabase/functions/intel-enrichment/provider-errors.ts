@@ -5,6 +5,7 @@ export function safeProviderErrorCode(error: unknown): string {
 
   if (error.name === "ProviderResponseTooLargeError") return "provider_response_too_large";
   if (error.name === "ProviderResponseInvalidJsonError") return "provider_invalid_json";
+  if (error.message === "provider_origin_not_allowed") return "provider_origin_not_allowed";
 
   if (error.name === "TimeoutError" || error.name === "AbortError") {
     return "provider_timeout";
