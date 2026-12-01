@@ -48,6 +48,10 @@ jobs:
           SUPABASE_ENV_FILE: ${{ runner.temp }}/blackveil-supabase.env
         run: bash scripts/test-supabase-stack.sh
 
+      - name: Stop disposable Supabase stack
+        if: always()
+        run: supabase stop --no-backup > "$RUNNER_TEMP/supabase-stop.log" 2>&1 || true
+
       - name: Redact ephemeral local JWTs from diagnostics
         if: always()
         shell: bash
@@ -77,10 +81,6 @@ jobs:
               path.write_text(content)
           PY
           fi
-
-      - name: Stop disposable Supabase stack
-        if: always()
-        run: supabase stop --no-backup > "$RUNNER_TEMP/supabase-stop.log" 2>&1 || true
 
       - name: Upload redacted local-stack diagnostics
         if: always()
