@@ -109,3 +109,32 @@ A deeper review found that the Threat Intelligence IOC register had a separate d
 - Live Supabase `intel-enrichment` remains version 6; PR #11 migration/function are not deployed.
 - GitHub branch metadata confirms `main` is unprotected (`protected: false`, `protection.enabled: false`, required status-check enforcement off); the dedicated protection endpoint returned 403 to this integration. No rules were changed.
 - No merges, deployments, paid services, secrets, permission changes or destructive actions.
+
+
+## Latest verified checkpoint — 2026-12-01 (BLACKVEIL PR #11)
+
+Current PR #11 head: e365120ce80c614054504f5a6a16faa0447bb1a2.
+
+### Implemented and CI-verified
+- Cloud IOC mutations (ingest, delete one, delete all, RDAP enrichment update) now use runAuditedMutation: request event first, mutation second, failure/completion event attempt after. Initial audit failure blocks the mutation; completion-audit failure is surfaced explicitly.
+- Signed-out/account-switch state no longer retains cloud IOC rows in the UI. Cloud delete requires a current authenticated session.
+- Public browser lookups now use fetchPublicJson: 10s timeout, 512 KiB streaming cap by default, 1 MiB for Certificate Transparency, early Content-Length rejection, streaming cancellation and safe error codes.
+- Toolbox, Internet Intelligence and IOC RDAP use the shared bounded helper. Limits and external disclosure are documented in INTERNET_OPERATIONS.md.
+- Application CI [46543572234](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46543572234) passed.
+- Supabase regression [46543572108](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46543572108) passed: audit helper 4/4, public lookup helper 6/6, provider errors 2/2, request bodies 4/4, indicators 8/8, CORS 4/4, PostgreSQL 16 quota/concurrency/isolation/grants/retention.
+- UI audit records are not tamper-proof. Preserve server-side audit for high-impact operations.
+
+### Live release boundary
+- Supabase project robmzfodqbijekqxrhyd is active/healthy, but hosted intel-enrichment is still version 6.
+- Hosted migration history does not include 20261127010000_atomic_intel_rate_limit; the new migration and Edge Function are not deployed.
+- Live version 6 still has wildcard CORS, count-then-insert quota, unbounded JSON parsing and unchecked audit insertion. Do not describe PR #11 as live protection.
+- Do not apply migrations or deploy without explicit owner approval.
+
+### Other release gates
+1. PR #7: exact lockfile v3 and npm ci are implemented and tested; keep issue #3 open until PR #7 is reviewed/merged. main remains on Vite 7.2.2.
+2. PR #14: RLS/index migration tested on disposable PostgreSQL; hosted performance warnings remain until owner-approved application and advisor recheck.
+3. Issue #12: main is unprotected; branch rules require owner approval.
+4. Issue #15: keep HTTP headers audit disabled until a server-side worker enforces asset ownership, engagement scope/expiry, DNS/IP pinning, per-hop redirect checks, egress/port allowlists, time/size/concurrency caps and pre/post audit.
+5. PR #6: still needs real browser/mobile navigation and loading/error recovery smoke tests.
+
+No merges, deployments, hosted migrations, paid services, billing changes, secrets/permission changes or destructive actions were performed in this execution.
