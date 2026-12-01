@@ -77,3 +77,10 @@ Until those are deployed, the UI must continue to label these integrations as re
 - RDAP lookup sends a validated public IPv4 address or DNS name to rdap.org. Private, reserved and local-only indicators are rejected before egress; do not query confidential subdomains or customer names under public suffixes.
 - CVE search sends its search terms to the public NVD API; never enter confidential project, customer or incident data.
 - HTTP headers audit is intentionally unavailable until a scoped backend or paired agent can enforce authorization, DNS/IP validation and redirect controls. A browser-only fetch cannot reliably pin DNS resolution or guarantee isolation from private-network destinations.
+
+
+## Edge Function request boundary
+
+- The PR #11 implementation accepts JSON request bodies up to 4,096 bytes. It checks `Content-Length` early and enforces the same limit while streaming, so a missing or dishonest header cannot bypass the cap.
+- Oversized bodies return HTTP 413; malformed JSON and non-object payloads return HTTP 400. This bounds parsing before quota/provider work.
+- This is branch-only until PR #11 is approved and deployed; the hosted `intel-enrichment` version 6 does not yet have this limit.
