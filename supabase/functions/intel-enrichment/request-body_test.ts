@@ -32,7 +32,7 @@ Deno.test("bounded JSON reader rejects a declared oversized body", async () => {
   const request = new Request("https://example.test", {
     method: "POST",
     headers: { "content-length": "4097" },
-    body: "{}",
+    body: "x".repeat(4097),
   });
   await expectError(
     () => readJsonRequestBody(request, 4096),
