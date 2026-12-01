@@ -1,6 +1,6 @@
 # BLACKVEIL — Continuity Status
 
-Last verified: 2026-12-01
+Last verified: 2026-12-02
 Default branch: `main` — `c6452e6f3bee4af39ea4ab2d07338c5306abe63e`
 
 ## Latest verified execution — 2026-12-02
