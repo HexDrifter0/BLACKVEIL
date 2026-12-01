@@ -3,6 +3,26 @@
 Last verified: 2026-12-01
 Default branch: `main` — `c6452e6f3bee4af39ea4ab2d07338c5306abe63e`
 
+## Latest verified execution — 2026-12-02
+
+PR #11 now has a complete disposable local Supabase integration environment. This validates the checked-in migrations and Edge Function together without linking to or modifying the hosted project.
+
+- Local configuration: `supabase/config.toml`, PostgreSQL 17, Auth, PostgREST and Edge Runtime; `intel-enrichment` retains `verify_jwt = true`.
+- Integration runner: `scripts/test-supabase-stack.sh`; workflow: `.github/workflows/supabase-local-stack.yml`; CLI pinned to 3.5.0.
+- Full stack run [46773725911](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725911): passed.
+- App CI [46773725909](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725909): passed.
+- Supabase regression [46773725931](https://github.com/HexDrifter0/BLACKVEIL/actions/runs/46773725931): passed.
+- Verified real local Auth JWTs for two users; owner-scoped RLS, second-user isolation, forged-owner rejection and empty anonymous RLS results.
+- Verified service_role-only quota RPC, five accepted/sixth rejected, per-user isolation, and no direct REST access to the ledger even as service_role.
+- Verified Edge Function JWT, exact-origin CORS, private-indicator rejection, malformed/oversized request handling, and both start/completion audit events.
+- Provider API keys were absent; provider responses were `not_configured`, so no third-party provider egress was configured.
+- The stack stopped successfully; generated local keys were redacted from diagnostics and the env file was not uploaded.
+
+The first run exposed an incorrect anonymous-read expectation (Supabase returns HTTP 200 with an empty RLS-filtered array). The assertion was corrected to test the actual isolation property; the final full-stack run passed.
+
+**Production remains unchanged:** hosted Supabase still runs `intel-enrichment` version 6 and does not contain PR #11's atomic migration. No hosted migration, deployment, merge or permission change was performed. Issue #9 remains open for the owner-approved hosted release.
+
+
 ## Current repository state
 
 All active changes remain in feature branches and draft PRs. No PR has been merged to `main`. CI success is not a production deployment.
