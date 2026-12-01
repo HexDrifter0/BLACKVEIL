@@ -1,65 +1,121 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { classifyIndicator, isPublicIndicator } from "./indicator.ts";
+import { buildCorsHeaders, isAllowedOrigin } from "./cors.ts";
+import { safeProviderErrorCode } from "./provider-errors.ts";
+import { requestProviderJson } from "./provider-response.ts";
+import { readJsonRequestBody, RequestBodyTooLargeError } from "./request-body.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+const configuredOrigins = Deno.env.get("BLACKVEIL_ALLOWED_ORIGINS");
 
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+function corsHeaders(req: Request): Headers {
+  return buildCorsHeaders(req.headers.get("Origin"), configuredOrigins);
 }
 
-function classify(value: string): "ip" | "domain" | "hash" | null {
-  const ip = value.match(/^(\d{1,3}\.){3}\d{1,3}$/);
-  if (ip && value.split(".").every(part => Number(part) >= 0 && Number(part) <= 255)) return "ip";
-  if (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value)) return "hash";
-  if (value.length <= 253 && /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(value)) return "domain";
-  return null;
+function reply(req: Request, status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders(req) });
 }
 
-async function requestJson(url: string, init: RequestInit = {}) {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(9000) });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("Provider HTTP " + response.status);
-  return body;
+function readKeyMap(name: string): Record<string, string> {
+  const raw = Deno.env.get(name);
+  if (!raw) return {};
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return parsed as Record<string, string>;
+  } catch {
+    return {};
+  }
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
+  const origin = req.headers.get("Origin");
+  if (!isAllowedOrigin(origin, configuredOrigins)) {
+    return reply(req, 403, { error: "origin_not_allowed" });
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(req) });
+  }
+  if (req.method !== "POST") return reply(req, 405, { error: "method_not_allowed" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}");
+  const publishableKeys = readKeyMap("SUPABASE_PUBLISHABLE_KEYS");
   const anonKey = publishableKeys.default;
   const authorization = req.headers.get("Authorization");
-  if (!supabaseUrl || !anonKey || !authorization) return reply(401, { error: "authentication_required" });
+
+  if (!supabaseUrl || !anonKey) return reply(req, 503, { error: "server_configuration_missing" });
+  if (!authorization) return reply(req, 401, { error: "authentication_required" });
 
   const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) return reply(401, { error: "invalid_session" });
+  if (authError || !authData.user) return reply(req, 401, { error: "invalid_session" });
 
-  let payload: { indicator?: unknown };
-  try { payload = await req.json(); } catch { return reply(400, { error: "invalid_json" }); }
+  let payload: Record<string, unknown>;
+  try {
+    payload = await readJsonRequestBody(req, 4096);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return reply(req, 413, { error: "payload_too_large", max_bytes: 4096 });
+    }
+    return reply(req, 400, { error: "invalid_json" });
+  }
   const indicator = typeof payload.indicator === "string" ? payload.indicator.trim().toLowerCase() : "";
-  const kind = classify(indicator);
-  if (!kind) return reply(400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
+  const kind = classifyIndicator(indicator);
+  if (!kind) return reply(req, 400, { error: "invalid_indicator", accepted: "IPv4, public domain, MD5/SHA1/SHA256 hash" });
+  if (!isPublicIndicator(indicator, kind)) {
+    return reply(req, 400, {
+      error: "non_public_indicator",
+      message: "Private, loopback, reserved and local-only indicators are not sent to external providers.",
+    });
+  }
 
-  const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const secretKeys = readKeyMap("SUPABASE_SECRET_KEYS");
   const serviceKey = secretKeys.default;
-  if (!serviceKey) return reply(503, { error: "server_configuration_missing" });
+  if (!serviceKey) return reply(req, 503, { error: "server_configuration_missing" });
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const since = new Date(Date.now() - 60_000).toISOString();
-  const { count, error: rateReadError } = await admin.from("intel_request_events")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", authData.user.id)
-    .gte("created_at", since);
-  if (rateReadError) return reply(503, { error: "rate_limit_unavailable" });
-  if ((count ?? 0) >= 5) return reply(429, { error: "rate_limit_exceeded", limit: "5 requests per minute" });
-  const { error: rateWriteError } = await admin.from("intel_request_events").insert({ user_id: authData.user.id });
-  if (rateWriteError) return reply(503, { error: "rate_limit_unavailable" });
+
+  // Quota consumption is serialized in PostgreSQL. A count-then-insert sequence
+  // in the Edge Function would allow concurrent requests to exceed the limit.
+  let rateAllowed: boolean;
+  try {
+    const { data, error } = await admin.rpc("consume_intel_request", {
+      p_user_id: authData.user.id,
+      p_limit: 5,
+      p_window_seconds: 60,
+    });
+    if (error || typeof data !== "boolean") {
+      console.error("intel-enrichment rate-limit RPC failed", error?.code ?? "invalid_rpc_response");
+      return reply(req, 503, { error: "rate_limit_unavailable" });
+    }
+    rateAllowed = data;
+  } catch (error) {
+    console.error("intel-enrichment rate-limit RPC threw", error instanceof Error ? error.name : "unknown");
+    return reply(req, 503, { error: "rate_limit_unavailable" });
+  }
+
+  if (!rateAllowed) return reply(req, 429, { error: "rate_limit_exceeded", limit: "5 requests per minute" });
+
+  // Persist the user's intent before any external provider request. If the
+  // later completion event cannot be written, this start event still proves
+  // that an authenticated enrichment request was initiated.
+  try {
+    const { error: auditStartError } = await supabase.from("audit_events").insert({
+      user_id: authData.user.id,
+      event_type: "threat_intelligence.enrichment_requested",
+      resource_type: "indicator",
+      resource_id: indicator,
+      metadata: { indicator_type: kind, phase: "started" },
+    });
+    if (auditStartError) {
+      console.error("intel-enrichment request audit persistence failed", auditStartError.code ?? "unknown");
+      return reply(req, 503, { error: "audit_persistence_failed" });
+    }
+  } catch (error) {
+    console.error("intel-enrichment request audit persistence threw", error instanceof Error ? error.name : "unknown");
+    return reply(req, 503, { error: "audit_persistence_failed" });
+  }
 
   const results: Record<string, unknown> = {};
   const run = async (name: string, keyNames: string[], operation: () => Promise<unknown>) => {
@@ -67,43 +123,57 @@ Deno.serve(async (req: Request) => {
       results[name] = { status: "not_configured", required_secrets: keyNames };
       return;
     }
-    try { results[name] = { status: "ok", data: await operation() }; }
-    catch (error) { results[name] = { status: "error", message: error instanceof Error ? error.message : "provider_error" }; }
+    try {
+      results[name] = { status: "ok", data: await operation() };
+    } catch (error) {
+      const safeError = safeProviderErrorCode(error);
+      console.error(`intel-enrichment provider ${name} failed`, safeError);
+      results[name] = { status: "error", message: safeError };
+    }
   };
 
   if (kind === "ip") {
     await run("Shodan", ["SHODAN_API_KEY"], async () => {
       const key = Deno.env.get("SHODAN_API_KEY")!;
-      const d = await requestJson("https://api.shodan.io/shodan/host/" + encodeURIComponent(indicator) + "?key=" + encodeURIComponent(key));
+      const d = await requestProviderJson<Record<string, unknown>>("https://api.shodan.io/shodan/host/" + encodeURIComponent(indicator) + "?key=" + encodeURIComponent(key));
       return { ip_str: d.ip_str, hostnames: d.hostnames, ports: d.ports, org: d.org, isp: d.isp, country_name: d.country_name, last_update: d.last_update, vulns: d.vulns };
     });
     await run("Censys", ["CENSYS_API_TOKEN"], async () => {
-      const d = await requestJson("https://api.platform.censys.io/v3/global/asset/host/" + encodeURIComponent(indicator), {
+      const d = await requestProviderJson<Record<string, unknown>>("https://api.platform.censys.io/v3/global/asset/host/" + encodeURIComponent(indicator), {
         headers: { Authorization: "Bearer " + Deno.env.get("CENSYS_API_TOKEN")!, Accept: "application/vnd.censys.api.v3.host.v1+json" }
       });
       return d;
     });
     await run("AbuseIPDB", ["ABUSEIPDB_API_KEY"], async () => {
-      const d = await requestJson("https://api.abuseipdb.com/api/v2/check?ipAddress=" + encodeURIComponent(indicator) + "&maxAgeInDays=90", { headers: { Key: Deno.env.get("ABUSEIPDB_API_KEY")!, Accept: "application/json" } });
+      const d = await requestProviderJson<{ data?: unknown }>("https://api.abuseipdb.com/api/v2/check?ipAddress=" + encodeURIComponent(indicator) + "&maxAgeInDays=90", { headers: { Key: Deno.env.get("ABUSEIPDB_API_KEY")!, Accept: "application/json" } });
       return d.data;
     });
   }
 
   await run("VirusTotal", ["VIRUSTOTAL_API_KEY"], async () => {
     const endpoint = kind === "ip" ? "ip_addresses/" : kind === "domain" ? "domains/" : "files/";
-    const d = await requestJson("https://www.virustotal.com/api/v3/" + endpoint + encodeURIComponent(indicator), { headers: { "x-apikey": Deno.env.get("VIRUSTOTAL_API_KEY")!, Accept: "application/json" } });
+    const d = await requestProviderJson<{ data?: { id?: string; type?: string; attributes?: Record<string, unknown> } }>("https://www.virustotal.com/api/v3/" + endpoint + encodeURIComponent(indicator), { headers: { "x-apikey": Deno.env.get("VIRUSTOTAL_API_KEY")!, Accept: "application/json" } });
     const a = d.data?.attributes ?? {};
     return { id: d.data?.id, type: d.data?.type, reputation: a.reputation, last_analysis_stats: a.last_analysis_stats, categories: a.categories, last_analysis_date: a.last_analysis_date, total_votes: a.total_votes };
   });
 
   const statuses = Object.fromEntries(Object.entries(results).map(([key, value]: [string, any]) => [key, value.status]));
-  await supabase.from("audit_events").insert({
-    user_id: authData.user.id,
-    event_type: "threat_intelligence.enriched",
-    resource_type: "indicator",
-    resource_id: indicator,
-    metadata: { indicator_type: kind, provider_status: statuses },
-  });
+  try {
+    const { error: auditError } = await supabase.from("audit_events").insert({
+      user_id: authData.user.id,
+      event_type: "threat_intelligence.enriched",
+      resource_type: "indicator",
+      resource_id: indicator,
+      metadata: { indicator_type: kind, provider_status: statuses },
+    });
+    if (auditError) {
+      console.error("intel-enrichment audit persistence failed", auditError.code ?? "unknown");
+      return reply(req, 503, { error: "audit_persistence_failed" });
+    }
+  } catch (error) {
+    console.error("intel-enrichment audit persistence threw", error instanceof Error ? error.name : "unknown");
+    return reply(req, 503, { error: "audit_persistence_failed" });
+  }
 
-  return reply(200, { indicator, indicator_type: kind, results });
+  return reply(req, 200, { indicator, indicator_type: kind, results });
 });
