@@ -135,24 +135,24 @@ Deno.serve(async (req: Request) => {
   if (kind === "ip") {
     await run("Shodan", ["SHODAN_API_KEY"], async () => {
       const key = Deno.env.get("SHODAN_API_KEY")!;
-      const d = await requestProviderJson("https://api.shodan.io/shodan/host/" + encodeURIComponent(indicator) + "?key=" + encodeURIComponent(key));
+      const d = await requestProviderJson<Record<string, unknown>>("https://api.shodan.io/shodan/host/" + encodeURIComponent(indicator) + "?key=" + encodeURIComponent(key));
       return { ip_str: d.ip_str, hostnames: d.hostnames, ports: d.ports, org: d.org, isp: d.isp, country_name: d.country_name, last_update: d.last_update, vulns: d.vulns };
     });
     await run("Censys", ["CENSYS_API_TOKEN"], async () => {
-      const d = await requestProviderJson("https://api.platform.censys.io/v3/global/asset/host/" + encodeURIComponent(indicator), {
+      const d = await requestProviderJson<Record<string, unknown>>("https://api.platform.censys.io/v3/global/asset/host/" + encodeURIComponent(indicator), {
         headers: { Authorization: "Bearer " + Deno.env.get("CENSYS_API_TOKEN")!, Accept: "application/vnd.censys.api.v3.host.v1+json" }
       });
       return d;
     });
     await run("AbuseIPDB", ["ABUSEIPDB_API_KEY"], async () => {
-      const d = await requestProviderJson("https://api.abuseipdb.com/api/v2/check?ipAddress=" + encodeURIComponent(indicator) + "&maxAgeInDays=90", { headers: { Key: Deno.env.get("ABUSEIPDB_API_KEY")!, Accept: "application/json" } });
+      const d = await requestProviderJson<{ data?: unknown }>("https://api.abuseipdb.com/api/v2/check?ipAddress=" + encodeURIComponent(indicator) + "&maxAgeInDays=90", { headers: { Key: Deno.env.get("ABUSEIPDB_API_KEY")!, Accept: "application/json" } });
       return d.data;
     });
   }
 
   await run("VirusTotal", ["VIRUSTOTAL_API_KEY"], async () => {
     const endpoint = kind === "ip" ? "ip_addresses/" : kind === "domain" ? "domains/" : "files/";
-    const d = await requestProviderJson("https://www.virustotal.com/api/v3/" + endpoint + encodeURIComponent(indicator), { headers: { "x-apikey": Deno.env.get("VIRUSTOTAL_API_KEY")!, Accept: "application/json" } });
+    const d = await requestProviderJson<{ data?: { id?: string; type?: string; attributes?: Record<string, unknown> } }>("https://www.virustotal.com/api/v3/" + endpoint + encodeURIComponent(indicator), { headers: { "x-apikey": Deno.env.get("VIRUSTOTAL_API_KEY")!, Accept: "application/json" } });
     const a = d.data?.attributes ?? {};
     return { id: d.data?.id, type: d.data?.type, reputation: a.reputation, last_analysis_stats: a.last_analysis_stats, categories: a.categories, last_analysis_date: a.last_analysis_date, total_votes: a.total_votes };
   });
