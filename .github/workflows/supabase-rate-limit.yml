@@ -65,6 +65,8 @@ jobs:
         run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts
       - name: Test public DNS lookup boundaries
         run: deno test supabase/functions/intel-enrichment/public-lookups_test.ts
+      - name: Test bounded request bodies
+        run: deno test supabase/functions/intel-enrichment/request-body_test.ts
       - name: Test indicator privacy and CORS boundaries
         run: |
           deno test supabase/functions/intel-enrichment/indicator_test.ts
