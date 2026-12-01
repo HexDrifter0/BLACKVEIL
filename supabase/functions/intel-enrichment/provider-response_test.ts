@@ -96,3 +96,21 @@ Deno.test("provider JSON reader aborts requests after its configured timeout", a
   }
   assert(code === "provider_timeout", "stalled provider requests should produce a safe timeout code");
 });
+
+
+Deno.test("declared oversized provider responses are cancelled before body parsing", async () => {
+  let cancelled = false;
+  const fetcher: typeof fetch = async () => new Response(new ReadableStream<Uint8Array>({
+    cancel() { cancelled = true; },
+  }), {
+    headers: { "content-length": "4096" },
+  });
+  let rejected = false;
+  try {
+    await requestProviderJson("https://provider.example/data", {}, { fetcher, maxBytes: 32 });
+  } catch (error) {
+    rejected = error instanceof ProviderResponseTooLargeError;
+  }
+  assert(rejected, "declared oversized response should be rejected");
+  assert(cancelled, "declared oversized response body should be cancelled before parsing");
+});
