@@ -84,3 +84,16 @@ Until those are deployed, the UI must continue to label these integrations as re
 - The PR #11 implementation accepts JSON request bodies up to 4,096 bytes. It checks `Content-Length` early and enforces the same limit while streaming, so a missing or dishonest header cannot bypass the cap.
 - Oversized bodies return HTTP 413; malformed JSON and non-object payloads return HTTP 400. This bounds parsing before quota/provider work.
 - This is branch-only until PR #11 is approved and deployed; the hosted `intel-enrichment` version 6 does not yet have this limit.
+
+
+## Browser public-lookup resource limits
+
+All browser requests to the fixed public DNS, RDAP, Certificate Transparency and NVD providers use the shared `fetchPublicJson` helper:
+
+- 10-second request/body timeout by default.
+- 512 KiB maximum streamed response by default; Certificate Transparency uses a 1 MiB cap because certificate lists can be larger.
+- Rejects an oversized `Content-Length` before reading and enforces the same limit while streaming, so missing or incorrect length headers do not bypass the cap.
+- Cancels oversized responses and aborts stalled requests.
+- Replaces raw fetch/runtime errors with stable codes before displaying them, avoiding accidental echo of provider URLs or query values.
+
+These limits protect the browser from stalled or unexpectedly large public-provider responses. They do not make a public lookup private: the validated domain, IP or search term is still sent to the named provider when the user explicitly runs the lookup.
