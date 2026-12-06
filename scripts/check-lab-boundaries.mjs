@@ -104,6 +104,21 @@ for (const [name, service] of Object.entries(services)) {
   );
   requireCondition(service.privileged !== true, `${name} must not run in privileged mode.`);
   requireCondition(service.network_mode !== 'host', `${name} must not use host networking.`);
+  // Prevent containers from sharing host namespaces even when their network and
+  // published-port configuration otherwise appears isolated.
+  for (const [field, value] of Object.entries({
+    pid: service.pid,
+    ipc: service.ipc,
+    uts: service.uts,
+    userns_mode: service.userns_mode,
+    cgroup: service.cgroup,
+    cgroupns: service.cgroupns,
+  })) {
+    requireCondition(
+      value !== 'host',
+      `${name} must not share the host ${field} namespace.`,
+    );
+  }
   requireCondition(!(service.devices ?? []).length, `${name} must not receive direct host device access.`);
   if (name !== 'kali') {
     requireCondition(
