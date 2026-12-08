@@ -99,8 +99,8 @@ for (const [name, service] of Object.entries(services)) {
     `${name} must have a finite PID limit no greater than 512.`,
   );
   requireCondition(
-    service.restart === undefined || service.restart === 'no',
-    `${name} must not restart automatically; start vulnerable lab services explicitly.`,
+    service.restart === 'no',
+    `${name} must explicitly set restart: "no"; start vulnerable lab services manually.`,
   );
   requireCondition(service.privileged !== true, `${name} must not run in privileged mode.`);
   requireCondition(service.network_mode !== 'host', `${name} must not use host networking.`);
