@@ -21,3 +21,5 @@ jobs:
         run: docker compose -f labs/docker-compose.yml config --quiet
       - name: Enforce local lab isolation boundaries
         run: npm run check:lab
+      - name: Test immutable lab image reference policy
+        run: npm run test:lab-policy
