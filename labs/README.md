@@ -12,7 +12,16 @@ This kit creates a **deliberately vulnerable, local-only training environment**.
 | Kali tool container | Nmap, Nikto, SQLmap, curl, DNS tools, jq and common utilities | No host port exposed |
 | OWASP ZAP | Passive baseline web assessment | No host port exposed |
 
-The Docker network is marked `internal: true`. Target ports are published on `127.0.0.1` only, not on your LAN interface. The tools container has no published ports and receives only the raw-socket capability needed by Nmap.
+The Docker network is marked `internal: true`. Target ports are published on `127.0.0.1` only, not on your LAN interface. The tools container has no published ports and receives only the raw-socket capability needed by Nmap. Every container drops all Linux capabilities before any explicit exception, enforces `no-new-privileges`, and has CPU, memory and process-count limits. Containers do not auto-restart after a host reboot; start each target or tool explicitly when beginning a lab session.
+
+| Container | Memory cap | CPU cap | PID cap |
+|---|---:|---:|---:|
+| Juice Shop | 512 MiB | 1 core | 256 |
+| WebGoat / WebWolf | 768 MiB | 1.5 cores | 256 |
+| Kali | 2 GiB | 2 cores | 512 |
+| ZAP | 768 MiB | 1.5 cores | 256 |
+
+These are hard upper bounds, not expected idle usage. If the host is memory-constrained, run only the target and tool containers needed for the current exercise.
 
 ## Requirements
 
