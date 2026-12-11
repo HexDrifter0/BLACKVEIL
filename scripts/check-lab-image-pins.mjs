@@ -37,7 +37,7 @@ if (invokedPath === import.meta.url) {
   const mutable = findMutableImageReferences({ compose, dockerfile });
   if (mutable.length) {
     console.error('[lab-image-pins] FAIL: every external image must use an immutable sha256 digest.');
-    for (const item of mutable) console.error(\`- \${item.source}: \${item.reference}\`);
+    for (const item of mutable) console.error('- ' + item.source + ': ' + item.reference);
     process.exitCode = 1;
   } else {
     console.log('[lab-image-pins] PASS: all external image references are digest-pinned.');
