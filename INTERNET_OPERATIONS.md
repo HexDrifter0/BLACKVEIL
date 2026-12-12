@@ -69,3 +69,47 @@ The GitHub Pages site is a static frontend. To make credentialed providers and a
 - A real enrollment flow for endpoint agents if local network/device inspection is required.
 
 Until those are deployed, the UI must continue to label these integrations as requiring server configuration. Never present a placeholder or a successful frontend build as proof that an external integration is live.
+
+
+## Browser toolbox disclosure and scope
+
+- DNS resolver queries send the validated domain and record type to Cloudflare DNS-over-HTTPS. Obvious local/special-use names and private/reserved IPv4 literals are blocked; syntactically public-looking subdomains may still be internal or sensitive, which cannot be inferred from syntax alone. Do not query internal/customer names. IPv4 literals must use canonical dotted-decimal notation; ambiguous leading-zero forms are rejected.
+- RDAP lookup sends a validated public IPv4 address or DNS name to rdap.org. Private, reserved and local-only indicators are rejected before egress; do not query confidential subdomains or customer names under public suffixes.
+- CVE search sends its search terms to the public NVD API; never enter confidential project, customer or incident data.
+- HTTP headers audit is intentionally unavailable until a scoped backend or paired agent can enforce authorization, DNS/IP validation and redirect controls. A browser-only fetch cannot reliably pin DNS resolution or guarantee isolation from private-network destinations.
+
+
+## Edge Function request boundary
+
+- The PR #11 implementation accepts JSON request bodies up to 4,096 bytes. It checks `Content-Length` early and enforces the same limit while streaming, so a missing or dishonest header cannot bypass the cap.
+- Oversized bodies return HTTP 413; malformed JSON and non-object payloads return HTTP 400. This bounds parsing before quota/provider work.
+- This is branch-only until PR #11 is approved and deployed; the hosted `intel-enrichment` version 6 does not yet have this limit.
+
+
+## Browser public-lookup resource limits
+
+All browser requests to the fixed public DNS, RDAP, Certificate Transparency and NVD providers use the shared `fetchPublicJson` helper:
+
+- 10-second request/body timeout by default.
+- 512 KiB maximum streamed response by default; Certificate Transparency uses a 1 MiB cap because certificate lists can be larger.
+- Rejects an oversized `Content-Length` before reading and enforces the same limit while streaming, so missing or incorrect length headers do not bypass the cap.
+- Cancels oversized responses and aborts stalled requests.
+- Replaces raw fetch/runtime errors with stable codes before displaying them, avoiding accidental echo of provider URLs or query values.
+
+These limits protect the browser from stalled or unexpectedly large public-provider responses. They do not make a public lookup private: the validated domain, IP or search term is still sent to the named provider when the user explicitly runs the lookup.
+
+
+## Edge Function provider response limits
+
+The authenticated intel-enrichment Edge Function uses a shared bounded provider-response reader for Shodan, Censys, AbuseIPDB and VirusTotal:
+
+- 9-second timeout per provider request.
+- 512 KiB maximum response body by default.
+- Rejects an oversized Content-Length before reading and enforces the same limit while streaming.
+- Cancels non-success and oversized response bodies without parsing them.
+- Rejects invalid JSON and maps oversized/invalid/timeout/HTTP failures to fixed safe codes; raw provider URLs, credentials and response bodies are not returned in error messages.
+
+This is separate from the 4,096-byte inbound request-body cap. Both limits are branch-only until PR #11 is approved and deployed.
+
+
+The server-side provider helper also enforces an exact HTTPS origin allow-list (api.shodan.io, api.platform.censys.io, api.abuseipdb.com and www.virustotal.com). Requests to other origins are rejected before network access, and redirects are disabled so a provider response cannot redirect the Edge Function to an unapproved destination.

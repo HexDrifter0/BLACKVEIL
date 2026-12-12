@@ -1,0 +1,87 @@
+name: Supabase rate-limit regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "src/lib/indicator.ts"
+      - "src/MissionModules.tsx"
+      - "src/lib/audited-mutation.ts"
+      - "supabase/functions/intel-enrichment/audited-mutation_test.ts"
+      - "src/App.tsx"
+      - "src/InternetRecon.tsx"
+      - "src/lib/public-lookups.ts"
+      - "INTERNET_OPERATIONS.md"
+      - "deno.json"
+      - "scripts/test-intel-rate-limit.sh"
+      - ".github/workflows/supabase-rate-limit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "src/lib/indicator.ts"
+      - "src/MissionModules.tsx"
+      - "src/App.tsx"
+      - "src/InternetRecon.tsx"
+      - "src/lib/public-lookups.ts"
+      - "INTERNET_OPERATIONS.md"
+      - "deno.json"
+      - "scripts/test-intel-rate-limit.sh"
+      - ".github/workflows/supabase-rate-limit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rate-limit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install repository npm dependencies for Deno's npm resolver
+        run: npm install
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Supabase Edge Function types
+        run: deno check supabase/functions/intel-enrichment/index.ts
+      - name: Test audited mutation ordering and failure behavior
+        run: deno test supabase/functions/intel-enrichment/audited-mutation_test.ts
+      - name: Test bounded provider responses
+        run: deno test supabase/functions/intel-enrichment/provider-response_test.ts
+      - name: Test provider error redaction
+        run: deno test supabase/functions/intel-enrichment/provider-errors_test.ts
+      - name: Test public DNS lookup boundaries
+        run: deno test supabase/functions/intel-enrichment/public-lookups_test.ts
+      - name: Test bounded request bodies
+        run: deno test supabase/functions/intel-enrichment/request-body_test.ts
+      - name: Test indicator privacy and CORS boundaries
+        run: |
+          deno test supabase/functions/intel-enrichment/indicator_test.ts
+          deno test supabase/functions/intel-enrichment/cors_test.ts
+      - name: Apply migrations and test concurrent quota enforcement
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: bash scripts/test-intel-rate-limit.sh
