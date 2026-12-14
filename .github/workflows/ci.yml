@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - name: Enforce loopback-only Vite defaults
+        run: npm run test:dev-host
       - run: npm run build
       - name: Validate local lab Compose configuration
         run: docker compose -f labs/docker-compose.yml config --quiet
