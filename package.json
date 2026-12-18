@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty",
     "check:lab": "node scripts/check-lab-boundaries.mjs",
+    "check:lab-image-pins": "node scripts/check-lab-image-pins.mjs",
     "test:lab-policy": "node --test scripts/check-lab-image-pins.test.mjs"
   },
   "dependencies": {
