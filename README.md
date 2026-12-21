@@ -24,6 +24,17 @@ npm run typecheck
 npm run build
 ```
 
+### Optional LAN access for Vite
+
+The development and preview servers bind to `127.0.0.1` by default and are only reachable from this machine. To deliberately expose a server on your local network, pass Vite's host override:
+
+```bash
+npm run dev -- --host 0.0.0.0
+npm run preview -- --host 0.0.0.0
+```
+
+Only do this on a trusted private network, with the appropriate host firewall rules. Do not expose the development or preview server to the public Internet.
+
 Copy `.env.example` to `.env.local` and fill in the Supabase project URL and publishable key when a project is selected.
 
 ## Security boundaries
