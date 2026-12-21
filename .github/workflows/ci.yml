@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - name: Enforce loopback-only Vite defaults
+        run: npm run test:dev-host
       - run: npm run build
       - name: Test Supabase workspace health states
         run: npm run test:health
