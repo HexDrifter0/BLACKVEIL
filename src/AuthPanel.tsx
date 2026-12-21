@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { getSupabaseClient } from './lib/supabase'
 import { ArrowLeft, Apple, Github, Mail, ShieldCheck, Chrome, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 
-type Props = { onBack: () => void; onAuthenticated?: () => void }
+type Props = { onBack: () => void; onAuthenticated?: () => void; cloudEnabled: boolean }
 
-export default function AuthPanel({ onBack, onAuthenticated }: Props) {
-  const supabase = getSupabaseClient()
+export default function AuthPanel({ onBack, onAuthenticated, cloudEnabled }: Props) {
+  const supabase = getSupabaseClient(cloudEnabled)
   const [mode, setMode] = useState<'signin'|'signup'|'reset'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -49,8 +49,9 @@ export default function AuthPanel({ onBack, onAuthenticated }: Props) {
       <h1>{mode === 'signin' ? 'Welcome back.' : mode === 'signup' ? 'Create your account.' : 'Recover access.'}</h1>
       <p className="auth-subtitle">Your workspace, operations and learning progress under one account.</p>
 
-      {!supabase && <div className="auth-warning"><b>Authentication backend not configured</b><span>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY) in the deployment environment. No demo account or simulated login is provided.</span></div>}
+      {!cloudEnabled && <div className="auth-warning"><b>Cloud sync unavailable — running in local mode.</b><span>Sign-in, account creation and cloud authentication are unavailable while the workspace is in local mode.</span></div>}
 
+      {cloudEnabled && <>
       <div className="oauth-grid">
         <button disabled={!supabase || !!busy} onClick={() => oauth('google')}><Chrome size={17}/> Google</button>
         <button disabled={!supabase || !!busy} onClick={() => oauth('apple')}><Apple size={17}/> Apple</button>
@@ -80,6 +81,7 @@ export default function AuthPanel({ onBack, onAuthenticated }: Props) {
       <div className="auth-links">
         {mode === 'signin' ? <><button onClick={()=>{setMode('signup');setError('');setMessage('')}}>Create an account</button><button onClick={()=>{setMode('reset');setError('');setMessage('')}}>Forgot password?</button></> : <button onClick={()=>{setMode('signin');setError('');setMessage('')}}>Back to sign in</button>}
       </div>
+      </>}
       <p className="auth-legal">By continuing, you agree to use BLACKVEIL only for systems you own or are explicitly authorized to assess.</p>
     </div>
   </div>
