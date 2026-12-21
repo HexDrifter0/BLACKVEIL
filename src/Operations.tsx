@@ -70,7 +70,7 @@ export default function Operations({cloudEnabled}:{cloudEnabled:boolean}) {
         setNotice('Engagement guardado en BLACKVEIL Cloud.')
       } else {
         persistLocal([entry, ...items])
-        setNotice('Guardado localmente. Inicia sesión para sincronizarlo con BLACKVEIL Cloud.')
+        setNotice(cloudEnabled ? 'Guardado localmente. Inicia sesión para sincronizarlo con BLACKVEIL Cloud.' : 'Guardado localmente. Cloud sync unavailable — running in local mode.')
       }
       setName(''); setTarget(''); setScope(''); setAuthorized(false); setAuthorizedUntil('')
     } catch (e) {
