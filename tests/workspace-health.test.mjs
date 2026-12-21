@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { checkCloudSync } from '../src/lib/workspace-health.ts'
+import { withCloudClient } from '../src/lib/cloud-gate.ts'
 
 test('configured and reachable Supabase reports cloud sync', async () => {
   let request
@@ -37,4 +38,23 @@ test('missing Supabase configuration reports local mode without a request', asyn
   })
   assert.equal(result, 'local')
   assert.equal(requested, false)
+})
+
+
+test('local and checking workspace states never initialize or call Supabase', () => {
+  for (const health of ['local', 'checking']) {
+    let calls = 0
+    const client = withCloudClient(health, () => { calls += 1; return { auth: { getSession: () => { calls += 1 } } } })
+    assert.equal(client, null)
+    assert.equal(calls, 0)
+  }
+})
+
+test('cloud workspace permits lazy Supabase client initialization and calls', () => {
+  let calls = 0
+  const client = withCloudClient('cloud', () => ({ auth: { getSession: () => { calls += 1 } } }))
+  assert.ok(client)
+  assert.equal(calls, 0)
+  client.auth.getSession()
+  assert.equal(calls, 1)
 })
