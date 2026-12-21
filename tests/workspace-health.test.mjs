@@ -30,14 +30,16 @@ test('configured Supabase that times out reports local mode', async () => {
   assert.equal(result, 'local')
 })
 
-test('missing Supabase configuration reports local mode without a request', async () => {
-  let requested = false
-  const result = await checkCloudSync(undefined, 'public-key', async () => {
-    requested = true
-    return new Response(null, { status: 200 })
-  })
-  assert.equal(result, 'local')
-  assert.equal(requested, false)
+test('missing Supabase URL or key reports local mode without a request', async () => {
+  for (const [url, key] of [[undefined, 'public-key'], ['https://example.supabase.co', undefined], ['', 'public-key'], ['https://example.supabase.co', '']]) {
+    let requested = false
+    const result = await checkCloudSync(url, key, async () => {
+      requested = true
+      return new Response(null, { status: 200 })
+    })
+    assert.equal(result, 'local')
+    assert.equal(requested, false)
+  }
 })
 
 
