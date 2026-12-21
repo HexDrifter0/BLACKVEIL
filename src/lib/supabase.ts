@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { withCloudClient } from './cloud-gate'
 
 let client: SupabaseClient | null = null
 
@@ -6,12 +7,13 @@ let client: SupabaseClient | null = null
 // In local/checking mode this returns before supabase-js can initialize auth,
 // restore a session, refresh a token or issue any request.
 export function getSupabaseClient(cloudEnabled: boolean): SupabaseClient | null {
-  if (!cloudEnabled) return null
-  const url = import.meta.env.VITE_SUPABASE_URL?.trim()
-  const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim()
-  if (!url || !key) return null
-  if (!client) client = createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  return withCloudClient(cloudEnabled ? 'cloud' : 'local', () => {
+    const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+    const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim()
+    if (!url || !key) return null
+    if (!client) client = createClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    })
+    return client
   })
-  return client
 }
