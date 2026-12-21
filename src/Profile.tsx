@@ -3,11 +3,11 @@ import type { User } from '@supabase/supabase-js'
 import { getSupabaseClient } from './lib/supabase'
 import { UserRound, Save, LogOut, ShieldCheck, RefreshCw } from 'lucide-react'
 
-type Props = { user: User | null; onSignIn: () => void }
+type Props = { user: User | null; onSignIn: () => void; cloudEnabled: boolean }
 type ProfileRow = { display_name: string | null; username: string | null; bio: string | null; avatar_url: string | null; preferred_profile: string | null }
 
-export default function Profile({ user, onSignIn }: Props) {
-  const supabase = getSupabaseClient()
+export default function Profile({ user, onSignIn, cloudEnabled }: Props) {
+  const supabase = getSupabaseClient(cloudEnabled)
   const [profile, setProfile] = useState<ProfileRow>({display_name:'',username:'',bio:'',avatar_url:'',preferred_profile:'Purple Hat'})
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -42,6 +42,7 @@ export default function Profile({ user, onSignIn }: Props) {
     setBusy(false)
   }
 
+  if (!cloudEnabled) return <div className="module-placeholder"><div className="placeholder-icon"><UserRound size={28}/></div><h2>Your BLACKVEIL profile</h2><p>Cloud sync unavailable — running in local mode. Account profiles are disabled; local workspace features remain available.</p></div>
   if (!user) return <div className="module-placeholder"><div className="placeholder-icon"><UserRound size={28}/></div><h2>Your BLACKVEIL profile</h2><p>Inicia sesión para crear un perfil sincronizado con tu cuenta y conservar tus preferencias entre dispositivos.</p><button className="primary-btn" onClick={onSignIn}>Sign in / Create account</button></div>
   return <div className="platform-module">
     <div className="page-heading compact-heading"><div><div className="eyebrow">ACCOUNT / IDENTITY</div><h1>Operator profile<span className="heading-dot">.</span></h1><p>Manage your identity, preferences and account session.</p></div><span className="date-chip"><ShieldCheck size={14}/> VERIFIED SESSION</span></div>
