@@ -11,7 +11,8 @@
     "check:lab": "node scripts/check-lab-boundaries.mjs",
     "test:lab-policy": "node --test scripts/check-lab-image-pins.test.mjs",
     "test:health": "node --experimental-strip-types --test tests/workspace-health.test.mjs",
-    "test:dev-host": "node --test scripts/check-dev-host.test.mjs"
+    "test:dev-host": "node --test scripts/check-dev-host.test.mjs",
+    "check:lab-image-pins": "node scripts/check-lab-image-pins.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.86.0",
