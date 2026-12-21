@@ -5,8 +5,8 @@ import { getSupabaseClient } from './lib/supabase'
 type Engagement = { id: string; name: string; target: string; scope: string; createdAt: string; status: 'Draft' | 'Authorized'; authorizedUntil?: string; storage: 'cloud' | 'local' }
 const STORAGE_KEY = 'blackveil.engagements.v1'
 
-export default function Operations() {
-  const supabase = getSupabaseClient()
+export default function Operations({cloudEnabled}:{cloudEnabled:boolean}) {
+  const supabase = getSupabaseClient(cloudEnabled)
   const [items, setItems] = useState<Engagement[]>([])
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
@@ -20,7 +20,7 @@ export default function Operations() {
   useEffect(() => {
     let alive = true
     const load = async () => {
-      if (supabase) {
+      if (cloudEnabled && supabase) {
         const { data: sessionData } = await supabase.auth.getSession()
         if (sessionData.session?.user) {
           const { data, error } = await supabase.from('engagements').select('id,name,target,scope,authorization_confirmed,authorized_until,status,created_at').order('created_at', { ascending: false })
@@ -40,7 +40,7 @@ export default function Operations() {
     }
     void load()
     return () => { alive = false }
-  }, [supabase])
+  }, [supabase, cloudEnabled])
 
   const persistLocal = (next: Engagement[]) => {
     setItems(next)
@@ -70,7 +70,7 @@ export default function Operations() {
         setNotice('Engagement guardado en BLACKVEIL Cloud.')
       } else {
         persistLocal([entry, ...items])
-        setNotice('Guardado localmente. Inicia sesión para sincronizarlo con BLACKVEIL Cloud.')
+        setNotice(cloudEnabled ? 'Guardado localmente. Inicia sesión para sincronizarlo con BLACKVEIL Cloud.' : 'Guardado localmente. Cloud sync unavailable — running in local mode.')
       }
       setName(''); setTarget(''); setScope(''); setAuthorized(false); setAuthorizedUntil('')
     } catch (e) {
@@ -91,6 +91,7 @@ export default function Operations() {
 
   return <div className="platform-module">
     <div className="page-heading compact-heading"><div><div className="eyebrow">01 / ENGAGEMENT MANAGEMENT</div><h1>Operations<span className="heading-dot">.</span></h1><p>Define objetivos, límites y autorización antes de cualquier prueba técnica.</p></div><span className="date-chip"><ClipboardCheck size={14}/> {cloudReady ? 'CLOUD SYNC' : 'HYBRID WORKSPACE'}</span></div>
+    {!cloudEnabled && <p className="privacy-note">Cloud sync unavailable — running in local mode. Engagements are saved only in this browser.</p>}
     <div className="ops-grid">
       <section className="panel ops-form">
         <div className="panel-heading"><div><div className="eyebrow">NEW ENGAGEMENT</div><h3>Scope definition</h3></div><ShieldCheck size={18}/></div>
