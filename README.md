@@ -75,7 +75,7 @@ The application now includes Supabase Auth client flows for email/password, Goog
 
 ## Backend and cloud workspace
 
-BLACKVEIL uses a dedicated Supabase project for account profiles, authorized engagement records, IOC storage and audit events. See [BACKEND_SETUP.md](./BACKEND_SETUP.md) for authentication/provider configuration, database security and deployment boundaries. A public-key environment template is available in [`.env.example`](./.env.example).
+BLACKVEIL contains an optional Supabase integration for account profiles, authorized engagement records, IOC storage and audit events. Its presence in source does not establish that a hosted project is active or deployed. Cloud functionality requires a selected project, applied migrations, configured providers and end-to-end verification; otherwise the application remains in LOCAL MODE. See [ARCHITECTURE.md](./ARCHITECTURE.md#current-backend-availability-verified-source-state) and [BACKEND_SETUP.md](./BACKEND_SETUP.md) for the current boundaries. A public-key environment template is available in [`.env.example`](./.env.example).
 
 
 ## Core workspace modules
