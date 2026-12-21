@@ -27,3 +27,5 @@ jobs:
         run: npm run check:lab
       - name: Test immutable lab image reference policy
         run: npm run test:lab-policy
+      - name: Enforce immutable references in the actual lab files
+        run: npm run check:lab-image-pins

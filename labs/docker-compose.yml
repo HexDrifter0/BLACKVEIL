@@ -2,7 +2,7 @@ name: blackveil-labs
 
 services:
   juice-shop:
-    image: bkimminich/juice-shop:latest
+    image: bkimminich/juice-shop:latest@sha256:c8288fd89be5f223479806211603c3de10c62fc650bba101772f2aef5abeef0d
     container_name: blackveil-juice-shop
     restart: "no"
     mem_limit: 512m
@@ -18,7 +18,7 @@ services:
       - labnet
 
   webgoat:
-    image: webgoat/webgoat:latest
+    image: webgoat/webgoat:latest@sha256:95c23e70502d0e0e11a826a73889e2ca93f965171202c17c0c59353ba67be86a
     container_name: blackveil-webgoat
     restart: "no"
     mem_limit: 768m
@@ -63,7 +63,7 @@ services:
       - labnet
 
   zap:
-    image: ghcr.io/zaproxy/zaproxy:stable
+    image: zaproxy/zap-stable:latest@sha256:030d3df57735dacbb83464854758e674dd9ad01d79d12a129a8e58b1fd384238
     container_name: blackveil-zap
     profiles: ["tools"]
     restart: "no"
