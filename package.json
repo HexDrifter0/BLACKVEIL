@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty",
     "check:lab": "node scripts/check-lab-boundaries.mjs",
-    "test:lab-policy": "node --test scripts/check-lab-image-pins.test.mjs"
+    "test:lab-policy": "node --test scripts/check-lab-image-pins.test.mjs",
+    "test:health": "node --experimental-strip-types --test tests/workspace-health.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.86.0",
