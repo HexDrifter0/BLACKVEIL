@@ -96,7 +96,7 @@ function App() {
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
-      <div className="brand"><div className="brand-mark"><Shield size={19} strokeWidth={2.2}/></div><div><b>BLACKVEIL</b><span>SECURITY WORKSPACE</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><img src={`${import.meta.env.BASE_URL}logo-mark.svg?v=3`} alt="" width={22} height={22}/></div><div><b>BLACKVEIL</b><span>SECURITY WORKSPACE</span></div><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE <ChevronDown size={13}/></div>
       <div className="workspace-card"><div className="workspace-icon"><Command size={16}/></div><div><b>Personal workspace</b><span>{healthLabel}</span></div><span className={healthDot}/></div>
       <div className="nav-label">PLATFORM</div>

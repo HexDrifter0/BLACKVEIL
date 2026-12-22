@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { getSupabaseClient } from './lib/supabase'
-import { ArrowLeft, Apple, Github, Mail, ShieldCheck, Chrome, Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, Apple, Github, Mail, Chrome, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 
 type Props = { onBack: () => void; onAuthenticated?: () => void; cloudEnabled: boolean }
 
@@ -44,7 +44,7 @@ export default function AuthPanel({ onBack, onAuthenticated, cloudEnabled }: Pro
   return <div className="auth-page">
     <div className="auth-card">
       <button className="auth-back" onClick={onBack}><ArrowLeft size={15}/> Back to workspace</button>
-      <div className="auth-brand"><div className="brand-mark"><ShieldCheck size={20}/></div><span>BLACKVEIL <small>IDENTITY GATEWAY</small></span></div>
+      <div className="auth-brand"><div className="brand-mark"><img src={`${import.meta.env.BASE_URL}logo-mark.svg?v=3`} alt="" width={22} height={22}/></div><span>BLACKVEIL <small>IDENTITY GATEWAY</small></span></div>
       <div className="eyebrow">SECURE ACCESS / ACCOUNT</div>
       <h1>{mode === 'signin' ? 'Welcome back.' : mode === 'signup' ? 'Create your account.' : 'Recover access.'}</h1>
       <p className="auth-subtitle">Your workspace, operations and learning progress under one account.</p>
