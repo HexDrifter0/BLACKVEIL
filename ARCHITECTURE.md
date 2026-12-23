@@ -3,7 +3,7 @@
 One-page map so a new contributor (human or AI) understands BLACKVEIL at first read.
 
 ## What it is
-A local-first cybersecurity workspace (React SPA): operations register, toolbox, public Internet intelligence lookups, threat-intel IOC register, labs and an Academy. It currently runs in **LOCAL MODE**: there is no backend project, and everything is stored in the browser.
+A local-first cybersecurity workspace (React SPA): operations register, toolbox, public Internet intelligence lookups, threat-intel IOC register, labs and an Academy. It currently runs in **LOCAL MODE**: no dedicated BLACKVEIL Supabase project is currently connected to the available account (checked 2026-12-24). The repository contains optional Supabase integration code, but cloud auth and persistence must be treated as unavailable until a project is selected, configured, migrated and verified. Browser workspace records remain local.
 
 ## Runtime pieces
 | Piece | Where | Hosting |
