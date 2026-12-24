@@ -60,3 +60,33 @@ test('cloud workspace permits lazy Supabase client initialization and calls', ()
   client.auth.getSession()
   assert.equal(calls, 1)
 })
+
+test('non-success Supabase health responses remain in local mode', async () => {
+  for (const status of [401, 403, 404, 429, 500, 503]) {
+    const result = await checkCloudSync('https://example.supabase.co', 'public-key', async () =>
+      new Response(null, { status }))
+    assert.equal(result, 'local', `HTTP ${status} must not enable cloud mode`)
+  }
+})
+
+test('malformed Supabase URLs fail closed without making a request', async () => {
+  for (const url of ['not-a-url', '://invalid', '']) {
+    let requested = false
+    const result = await checkCloudSync(url, 'public-key', async () => {
+      requested = true
+      return new Response(null, { status: 200 })
+    })
+    assert.equal(result, 'local')
+    assert.equal(requested, false)
+  }
+})
+
+test('whitespace-only Supabase configuration fails closed without a request', async () => {
+  let requested = false
+  const result = await checkCloudSync('   ', 'public-key', async () => {
+    requested = true
+    return new Response(null, { status: 200 })
+  })
+  assert.equal(result, 'local')
+  assert.equal(requested, false)
+})
