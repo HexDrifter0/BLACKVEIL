@@ -35,7 +35,7 @@ UI action → React state → `localStorage` (keys like `blackveil.labs.passed`)
 
 ## Run / test / deploy
 ```sh
-npm install
+npm ci
 npm run dev
 npm run typecheck && npm run build
 npm run test:health && npm run test:dev-host && npm run check:lab && npm run check:lab-image-pins
