@@ -23,6 +23,8 @@ jobs:
       - run: npm run build
       - name: Test Supabase workspace health states
         run: npm run test:health
+      - name: Test defensive browser storage helpers
+        run: npm run test:storage
       - name: Validate local lab Compose configuration
         run: docker compose -f labs/docker-compose.yml config --quiet
       - name: Enforce local lab isolation boundaries
