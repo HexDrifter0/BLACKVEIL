@@ -17,12 +17,16 @@ These profiles are workflow presets, not permission escalations. Every action re
 - Local-first utilities; remote endpoint access requires an installed, paired, consent-based agent.
 
 ## Development
+
+Use Node.js 22 and the committed npm lockfile for reproducible installs:
 ```bash
-npm install
+npm ci
 npm run dev
 npm run typecheck
 npm run build
 ```
+
+When intentionally changing dependencies, use `npm install`, review the `package.json` and `package-lock.json` diff, then validate with `npm ci` before opening a pull request.
 
 ### Optional LAN access for Vite
 
