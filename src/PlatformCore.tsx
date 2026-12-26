@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { readJsonArray, writeJson } from './lib/local-storage'
 import { Archive, ClipboardList, Download, FileText, Plus, Search, ShieldCheck, Trash2, Boxes } from 'lucide-react'
 
 type Asset={id:string,name:string,kind:string,identifier:string,environment:string,createdAt:string}
@@ -7,8 +8,8 @@ type Vuln={id:string,title:string,cve:string,severity:string,asset:string,status
 const ASSET_KEY='blackveil.assets.v1'
 const CASE_KEY='blackveil.cases.v1'
 const VULN_KEY='blackveil.vulnerabilities.v1'
-function read<T>(key:string):T[]{try{return JSON.parse(localStorage.getItem(key)||'[]') as T[]}catch{return []}}
-function save<T>(key:string,value:T[]){localStorage.setItem(key,JSON.stringify(value))}
+function read<T>(key:string):T[]{return readJsonArray<T>(key)}
+function save<T>(key:string,value:T[]):boolean{return writeJson(key,value)}
 function uid(){return crypto.randomUUID()}
 function download(name:string,content:string,type='text/markdown'){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 export default function PlatformCore({section}:{section:string}){
@@ -24,12 +25,12 @@ export default function PlatformCore({section}:{section:string}){
  const filteredAssets=useMemo(()=>assets.filter(x=>(x.name+' '+x.identifier+' '+x.kind).toLowerCase().includes(search.toLowerCase())),[assets,search])
  const filteredCases=useMemo(()=>cases.filter(x=>(x.title+' '+x.summary+' '+x.status).toLowerCase().includes(search.toLowerCase())),[cases,search])
  const filteredVulns=useMemo(()=>vulns.filter(x=>(x.title+' '+x.cve+' '+x.asset+' '+x.status).toLowerCase().includes(search.toLowerCase())),[vulns,search])
- const addAsset=()=>{if(!assetForm.name.trim()||!assetForm.identifier.trim()){setNotice('Completa el nombre y el identificador.');return}const next=[{...assetForm,id:uid(),createdAt:new Date().toISOString()},...assets];setAssets(next);save(ASSET_KEY,next);setAssetForm({name:'',kind:'Domain',identifier:'',environment:'Production'});setShowAsset(false);setNotice('Activo guardado localmente.')}
- const addCase=()=>{if(!caseForm.title.trim()||!caseForm.summary.trim()){setNotice('Completa el título y el resumen.');return}const next=[{...caseForm,id:uid(),status:'Open',createdAt:new Date().toISOString()},...cases];setCases(next);save(CASE_KEY,next);setCaseForm({title:'',severity:'Medium',summary:''});setShowCase(false);setNotice('Caso creado localmente.')}
- const addVuln=()=>{if(!vulnForm.title.trim()||!vulnForm.asset.trim()){setNotice('Completa el hallazgo y el activo afectado.');return}const next=[{...vulnForm,id:uid(),status:'Open',createdAt:new Date().toISOString()},...vulns];setVulns(next);save(VULN_KEY,next);setVulnForm({title:'',cve:'',severity:'High',asset:'',notes:''});setShowVuln(false);setNotice('Vulnerability finding saved locally.') }
- const removeVuln=(id:string)=>{const next=vulns.filter(x=>x.id!==id);setVulns(next);save(VULN_KEY,next)}
- const removeAsset=(id:string)=>{const next=assets.filter(x=>x.id!==id);setAssets(next);save(ASSET_KEY,next)}
- const removeCase=(id:string)=>{const next=cases.filter(x=>x.id!==id);setCases(next);save(CASE_KEY,next)}
+ const addAsset=()=>{if(!assetForm.name.trim()||!assetForm.identifier.trim()){setNotice('Completa el nombre y el identificador.');return}const next=[{...assetForm,id:uid(),createdAt:new Date().toISOString()},...assets];if(!save(ASSET_KEY,next)){setNotice('No se pudo guardar en este navegador. Libera espacio o habilita el almacenamiento.');return}setAssets(next);setAssetForm({name:'',kind:'Domain',identifier:'',environment:'Production'});setShowAsset(false);setNotice('Activo guardado localmente.')}
+ const addCase=()=>{if(!caseForm.title.trim()||!caseForm.summary.trim()){setNotice('Completa el título y el resumen.');return}const next=[{...caseForm,id:uid(),status:'Open',createdAt:new Date().toISOString()},...cases];if(!save(CASE_KEY,next)){setNotice('No se pudo guardar en este navegador. Libera espacio o habilita el almacenamiento.');return}setCases(next);setCaseForm({title:'',severity:'Medium',summary:''});setShowCase(false);setNotice('Caso creado localmente.')}
+ const addVuln=()=>{if(!vulnForm.title.trim()||!vulnForm.asset.trim()){setNotice('Completa el hallazgo y el activo afectado.');return}const next=[{...vulnForm,id:uid(),status:'Open',createdAt:new Date().toISOString()},...vulns];if(!save(VULN_KEY,next)){setNotice('No se pudo guardar en este navegador. Libera espacio o habilita el almacenamiento.');return}setVulns(next);setVulnForm({title:'',cve:'',severity:'High',asset:'',notes:''});setShowVuln(false);setNotice('Vulnerability finding saved locally.') }
+ const removeVuln=(id:string)=>{const next=vulns.filter(x=>x.id!==id);if(!save(VULN_KEY,next)){setNotice('No se pudo guardar el cambio.');return}setVulns(next)}
+ const removeAsset=(id:string)=>{const next=assets.filter(x=>x.id!==id);if(!save(ASSET_KEY,next)){setNotice('No se pudo guardar el cambio.');return}setAssets(next)}
+ const removeCase=(id:string)=>{const next=cases.filter(x=>x.id!==id);if(!save(CASE_KEY,next)){setNotice('No se pudo guardar el cambio.');return}setCases(next)}
  const exportReport=()=>{const body=['# BLACKVEIL Security Workspace Report','',`Generated: ${new Date().toISOString()}`,'','## Asset inventory',...(assets.length?assets.map(x=>`- **${x.name}** (${x.kind}) — ${x.identifier} — ${x.environment}`):['- No assets recorded']),'','## Case register',...(cases.length?cases.map(x=>`### ${x.title}\n- Severity: ${x.severity}\n- Status: ${x.status}\n- Created: ${x.createdAt}\n\n${x.summary}`):['- No cases recorded']),'','## Vulnerability register',...(vulns.length?vulns.map(x=>`- **${x.title}** ${x.cve?`(${x.cve})`:''} — ${x.severity} — ${x.status} — Asset: ${x.asset}\n  ${x.notes}`):['- No vulnerabilities recorded']),'','## Scope and provenance','This report contains only records manually entered into this browser workspace. It does not represent a scan or independent verification.'].join('\n');download('blackveil-workspace-report.md',body)}
  const isAssets=section==='Asset inventory',isVulns=section==='Vulnerability management'
  return <div className="platform-module">
