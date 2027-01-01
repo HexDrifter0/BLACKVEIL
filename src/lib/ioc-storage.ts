@@ -35,10 +35,10 @@ export function readPersistedIOCs(storage: StorageLike | null = browserStorage()
   } catch { return [] }
 }
 
-export function writePersistedIOCs(items: IOCRecord[], storage: StorageLike | null = browserStorage()): boolean {
+export function writePersistedIOCs(items: readonly unknown[], storage: StorageLike | null = browserStorage()): boolean {
   if (!storage) return false
   try {
-    const serialized = JSON.stringify(items.filter(item => item.storage !== 'cloud'))
+    const serialized = JSON.stringify(items.filter(isPersistedIOC).filter(item => item.storage !== 'cloud'))
     storage.setItem('blackveil.threat-iocs.v1', serialized)
     return true
   } catch { return false }
