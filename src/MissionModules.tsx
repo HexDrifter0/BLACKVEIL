@@ -7,7 +7,6 @@ import { readPersistedIOCs, writePersistedIOCs } from './lib/ioc-storage'
 
 type Props = { section:string; user:User|null; cloudEnabled:boolean }
 type IOC = { id:string; value:string; type:string; addedAt:string; enrichment?:string; storage?:'cloud'|'local' }
-const KEY='blackveil.threat-iocs.v1'
 const ipRe=/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g
 const hashRe=/\b(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64}|[a-f0-9]{128})\b/gi
 const urlRe=/https?:\/\/[^\s"'<>]+/gi
