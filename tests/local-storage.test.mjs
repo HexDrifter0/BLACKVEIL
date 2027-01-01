@@ -48,3 +48,16 @@ test('writes JSON and reports success', () => {
   assert.equal(writeJson('items', [{ id: 'a' }], storage), true)
   assert.deepEqual(readJsonArray('items', storage), [{ id: 'a' }])
 })
+
+
+import { isPersistedIOC } from '../src/lib/ioc-storage.ts'
+
+test('IOC persistence accepts valid records and rejects malformed shapes', () => {
+  const valid = { id: 'ioc-1', value: '203.0.113.10', type: 'IPv4', addedAt: '2027-01-02T00:00:00.000Z', storage: 'local' }
+  assert.equal(isPersistedIOC(valid), true)
+  assert.equal(isPersistedIOC({ ...valid, type: 'COMMAND' }), false)
+  assert.equal(isPersistedIOC({ ...valid, value: '' }), false)
+  assert.equal(isPersistedIOC({ ...valid, addedAt: 42 }), false)
+  assert.equal(isPersistedIOC([]), false)
+  assert.equal(isPersistedIOC(null), false)
+})
